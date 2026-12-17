@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
+using TabTabGo.WebStream.MessageStorage;
 using TabTabGo.WebStream.MessageStorage.EFCore.Repositories;
 using TabTabGo.WebStream.MessageStorage.Repository;
 using TabTabGo.WebStream.MessageStorage.Services;
@@ -11,7 +13,7 @@ public static class MessageStorageEfCoreExtensions
 {
     /// <summary>
     /// Stores connections and messages through <typeparamref name="TContext"/>. The repositories are registered with
-    /// <c>TryAdd</c>, so a repository the host registered first is kept.
+    /// <c>TryAdd</c>, so a repository the host registered first is kept. The host also registers its <c>IUnitOfWork</c>.
     /// </summary>
     /// <typeparam name="TContext">The host's context; it must map the entities (<c>ApplyWebStreamMessageStorage</c>).</typeparam>
     /// <param name="builder">The builder returned by <c>AddMessageStorage</c>.</param>
@@ -20,10 +22,25 @@ public static class MessageStorageEfCoreExtensions
         where TContext : DbContext
     {
         ArgumentNullException.ThrowIfNull(builder);
-        // TODO: stub for the WS-100 tests; resolves the base DbContext like 0.1.4 did
-        builder.Services.TryAddScoped<IUserConnectionRepository>(sp => new EfUserConnectionRepository(sp.GetRequiredService<DbContext>()));
-        builder.Services.TryAddScoped<IMessageRepository>(sp => new EfMessageRepository(sp.GetRequiredService<DbContext>()));
-        builder.Services.TryAddScoped<IUserStreamStorageMessageRepository>(sp => new EfUserWebStreamStorageMessageRepository(sp.GetRequiredService<DbContext>()));
+        var services = builder.Services;
+        services.TryAddScoped<IUserConnectionRepository>(sp => new EfUserConnectionRepository(sp.GetRequiredService<TContext>()));
+        services.TryAddScoped<IMessageRepository>(sp => new EfMessageRepository(sp.GetRequiredService<TContext>()));
+        services.TryAddScoped<IUserStreamStorageMessageRepository>(sp => new EfUserWebStreamStorageMessageRepository(sp.GetRequiredService<TContext>()));
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<MessageStorageOptions>, EfCoreMessageStorageValidator<TContext>>());
         return builder.WebStream;
+    }
+
+    /// <summary>Fails at host start, naming the context, when <typeparamref name="TContext"/> is not registered.</summary>
+    private sealed class EfCoreMessageStorageValidator<TContext>(IServiceProviderIsService isService)
+        : IValidateOptions<MessageStorageOptions>
+        where TContext : DbContext
+    {
+        public ValidateOptionsResult Validate(string? name, MessageStorageOptions options) =>
+            isService.IsService(typeof(TContext))
+                ? ValidateOptionsResult.Success
+                : ValidateOptionsResult.Fail(
+                    $"UseEntityFrameworkCore<{typeof(TContext).Name}>() needs {typeof(TContext).FullName} in the service collection: "
+                    + $"call services.AddDbContext<{typeof(TContext).Name}>(...).");
     }
 }

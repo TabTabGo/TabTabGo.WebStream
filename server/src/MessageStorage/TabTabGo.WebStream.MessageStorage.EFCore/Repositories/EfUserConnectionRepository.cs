@@ -24,6 +24,15 @@ namespace TabTabGo.WebStream.MessageStorage.EFCore.Repositories
             return _dbContext.Set<UserConnection>().Where(s => s.ConnectionId.Equals(connectionId)).FirstOrDefaultAsync(cancellationToken);
         }
 
+        /// <summary>One query for all the ids; an unknown id has no row.</summary>
+        public Task<List<UserConnection>> GetByConnectionIdsAsync(IEnumerable<string> connectionIds, CancellationToken cancellationToken = default)
+        {
+            var ids = connectionIds.Distinct().ToList();
+            return ids.Count == 0
+                ? Task.FromResult(new List<UserConnection>())
+                : _dbContext.Set<UserConnection>().Where(s => ids.Contains(s.ConnectionId)).ToListAsync(cancellationToken);
+        }
+
         public List<UserConnection> GetByUserId(UserIdData userId)
         {
             return _dbContext.Set<UserConnection>().Where(s => s.UserId.Equals(userId.UserId) && s.TenantId.Equals(userId.TenantId)).ToList();

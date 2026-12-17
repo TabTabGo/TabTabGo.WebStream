@@ -18,6 +18,33 @@ namespace TabTabGo.WebStream.MessageStorage.EFCore.Repositories
         {
             return Pager.Page(_dbContext.Set<WebStreamStorageMessage>(), criteria, orderBy, isDesc, pageSize, pageNumber);
         } 
+        /// <summary>
+        /// Inserts the message unless its id exists, and saves. Two pushes of one message racing each other both pass the
+        /// existence check; the loser's insert fails on the key and is ignored when the row is there afterwards.
+        /// </summary>
+        public async Task InsertIfMissingAsync(WebStreamStorageMessage message, CancellationToken cancellationToken = default)
+        {
+            var messages = _dbContext.Set<WebStreamStorageMessage>();
+            if (await messages.AnyAsync(m => m.Id == message.Id, cancellationToken).ConfigureAwait(false))
+            {
+                return;
+            }
+
+            messages.Add(message);
+            try
+            {
+                await _dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (DbUpdateException)
+            {
+                _dbContext.Entry(message).State = EntityState.Detached;
+                if (!await messages.AnyAsync(m => m.Id == message.Id, cancellationToken).ConfigureAwait(false))
+                {
+                    throw;
+                }
+            }
+        }
+
         public List<WebStreamStorageMessage> GetByUserId(UserIdData userId)
         {
             return _dbContext.Set<UserWebStreamStorageMessage>().Where(s => s.UserId.Equals(userId.UserId) && s.TenantId.Equals(userId.TenantId)).Select(s => s.Message).ToList(); 

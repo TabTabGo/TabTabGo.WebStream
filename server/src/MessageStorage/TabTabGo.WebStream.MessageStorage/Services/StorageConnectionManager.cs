@@ -1,4 +1,4 @@
-﻿using TabTabGo.Core.Data;
+using TabTabGo.Core.Data;
 using TabTabGo.WebStream.MessageStorage.Entites;
 using TabTabGo.WebStream.Model;
 using TabTabGo.WebStream.Services.Contract;
@@ -63,7 +63,7 @@ namespace TabTabGo.WebStream.MessageStorage.Services
                 ConnectionId = connectionId,
                 UserId = userId.UserId,
                 TenantId = userId.TenantId,
-                ExtraProperties = parameters!, // justified: IEntity.ExtraProperties is non-null on Core 8.0.1, the column is nullable
+                ExtraProperties = parameters ?? new Dictionary<string, object>(), // the column is NOT NULL
                 UpdatedBy = userId.UserId,
                 CreatedBy = userId.UserId,
                 UpdatedDate = timeProvider.GetUtcNow(),

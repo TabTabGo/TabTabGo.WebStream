@@ -102,4 +102,25 @@ public class StorageConnectionManagerTests
 
         _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
+
+    [Fact]
+    public void ReRegister_Sync_StampsTheReconnectTimeInUtc()
+    {
+        var row = new UserConnection { ConnectionId = "c1" };
+        _repository.Setup(r => r.FirstOrDefault(It.IsAny<System.Linq.Expressions.Expression<Func<UserConnection, bool>>>(), It.IsAny<Func<IQueryable<UserConnection>, IOrderedQueryable<UserConnection>>>(), It.IsAny<string[]>(), It.IsAny<int?>(), It.IsAny<TabTabGo.Core.Enums.QueryFlags?>()))
+            .Returns(row);
+
+        Manager().ReRegisterConnection("c1", User);
+
+        Assert.Equal(Now, row.ReConnectedDate);
+        _unitOfWork.Verify(u => u.SaveChanges(), Times.Once);
+    }
+
+    [Fact]
+    public void ReRegister_Sync_UnknownConnection_SavesNothing()
+    {
+        Manager().ReRegisterConnection("c1", User);
+
+        _unitOfWork.Verify(u => u.SaveChanges(), Times.Never);
+    }
 }
