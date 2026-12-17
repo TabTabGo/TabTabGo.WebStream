@@ -22,7 +22,7 @@ namespace TabTabGo.WebStream.Notification.EFCore.Mappers
 
             builder.Property(x => x.Message).HasConversion(
             v => JsonSerializer.Serialize(v, new JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull }),
-            v => JsonSerializer.Deserialize<dynamic>(v, new JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull }));
+            v => JsonSerializer.Deserialize<dynamic>(v, new JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull })!); // justified: the stored message is never the JSON literal null
         }
     }
 

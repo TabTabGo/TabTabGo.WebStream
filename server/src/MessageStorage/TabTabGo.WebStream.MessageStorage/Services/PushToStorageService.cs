@@ -32,6 +32,7 @@ namespace TabTabGo.WebStream.MessageStorage.Services
         public async Task PushAsync(string connectionId, Model.WebStreamMessage message, CancellationToken cancellationToken = default)
         {
             var userId = await userConnections.GetUserIdByConnectionIdAsync(connectionId, cancellationToken);
+            if (userId is null) return; // unknown connection: nothing to store
             await this.Save(userId, message, cancellationToken); 
         }
         public Task PushToUserAsync(IEnumerable<UserIdData> userIds, Model.WebStreamMessage message, CancellationToken cancellationToken = default)

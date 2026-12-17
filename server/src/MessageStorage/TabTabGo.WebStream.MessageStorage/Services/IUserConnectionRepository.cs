@@ -10,8 +10,8 @@ namespace TabTabGo.WebStream.MessageStorage.Services
     public interface IUserConnectionRepository : TabTabGo.Core.Data.IGenericRepository<UserConnection, Guid>
     {
         List<UserConnection> GetByUserId(UserIdData userId);
-        UserConnection GetByConnectionId(string connectionId);
+        UserConnection? GetByConnectionId(string connectionId);
         Task<List<UserConnection>> GetByUserIdAsync(UserIdData userId, CancellationToken cancellationToken = default);
-        Task<UserConnection> GetByConnectionIdAsync(string connectionId, CancellationToken cancellationToken = default);
+        Task<UserConnection?> GetByConnectionIdAsync(string connectionId, CancellationToken cancellationToken = default);
     }
 }

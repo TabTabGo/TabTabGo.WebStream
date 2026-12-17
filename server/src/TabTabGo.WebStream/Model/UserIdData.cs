@@ -2,8 +2,8 @@
 {
     public class UserIdData
     {
-        public string TenantId { get; set; }
-        public string UserId { get; set; }
+        public string TenantId { get; set; } = string.Empty;
+        public string UserId { get; set; } = string.Empty;
 
         public static UserIdData From(string userId, string tenantId)
         {

@@ -11,17 +11,18 @@ namespace TabTabGo.WebStream.Notification.Builders
     }
     internal class NotificationBuilderService<T, Imp> : NotificationBuilderService where Imp:T
     {
-        internal Func<IServiceProvider, Imp> Function;
+        internal Func<IServiceProvider, Imp> Function = null!; // justified: always set by the object initializer in RegisteService
         internal override object Get(IServiceProvider serviceProvider)
         {
-            return Function(serviceProvider);
+            // justified: the registered factory returns a service instance, never null
+            return Function(serviceProvider)!;
         }
         internal override Type GetTypeToRegest() { return typeof(T); }
     }
     public class NotificationBuilder
     {
 
-        Action<WebStreamBuilder> _webStreamBuilderAction; 
+        Action<WebStreamBuilder>? _webStreamBuilderAction; 
         private readonly List<NotificationBuilderService> services = new List<NotificationBuilderService>(); 
         internal List<NotificationBuilderService> GetRegistedServices()
         {
@@ -40,12 +41,14 @@ namespace TabTabGo.WebStream.Notification.Builders
         public WebStreamBuilder BuildWebStreamBuilder()
         {
             var webStreamBuilder = new WebStreamBuilder();
-            _webStreamBuilderAction(webStreamBuilder);
+            // justified: legacy builder, WS-05 failure when SetupWebStream was not called
+            _webStreamBuilderAction!(webStreamBuilder);
             return webStreamBuilder;
         }
         public Action<WebStreamBuilder> GetWebStreamBuilderAction()
         {
-            return _webStreamBuilderAction;
+            // justified: legacy builder, WS-05 failure when SetupWebStream was not called
+            return _webStreamBuilderAction!;
         }
     }
 }

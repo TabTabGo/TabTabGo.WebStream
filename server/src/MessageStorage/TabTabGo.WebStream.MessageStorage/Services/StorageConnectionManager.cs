@@ -22,7 +22,7 @@ namespace TabTabGo.WebStream.MessageStorage.Services
             {
                 ConnectionId = connectionId,
                 UserId = userId.UserId,
-                ExtraProperties = parameters, 
+                ExtraProperties = parameters!, // justified: IEntity.ExtraProperties is non-null on Core 8.0.1, the column is nullable 
                 UpdatedBy = userId.UserId,
                 CreatedBy= userId.UserId,
                 TenantId = userId.TenantId,
@@ -38,7 +38,7 @@ namespace TabTabGo.WebStream.MessageStorage.Services
                 ConnectionId = connectionId,
                 UserId = userId.UserId,
                 TenantId= userId.TenantId,
-                ExtraProperties = parameters,
+                ExtraProperties = parameters!, // justified: IEntity.ExtraProperties is non-null on Core 8.0.1, the column is nullable
                 UpdatedBy= userId.UserId,
                 UpdatedDate= DateTime.Now,
                 CreatedBy= userId.UserId    ,

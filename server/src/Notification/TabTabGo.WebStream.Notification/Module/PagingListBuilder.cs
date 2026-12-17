@@ -27,9 +27,9 @@ namespace TabTabGo.WebStream.Notification.Module
         private readonly IQueryable<T> Query;
         private readonly int PageNumber;
         private readonly int PageSize;
-        private readonly string Order;
+        private readonly string? Order;
         private readonly bool IsDesc;
-        public PagingListBuilder(IQueryable<T> query, int pageNumber, int pageSize, string order, bool isDesc) : this(query, pageNumber, pageSize)
+        public PagingListBuilder(IQueryable<T> query, int pageNumber, int pageSize, string? order, bool isDesc) : this(query, pageNumber, pageSize)
         {
             this.NeedOrder = true;
             this.Order = order;

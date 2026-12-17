@@ -8,7 +8,7 @@ namespace TabTabGo.WebStream.Builders.EventHandlerBuilders
 {
     public class EventHandlerBuilder
     {
-        Func<IServiceProvider, IReceiveEvent> Object = null;
+        Func<IServiceProvider, IReceiveEvent>? Object = null;
         public EventHandlerBuilder IgnoreAllEvents()
         {
             var nullresult = new NullReceiveEvent();
@@ -107,7 +107,8 @@ namespace TabTabGo.WebStream.Builders.EventHandlerBuilders
 
         public IReceiveEvent Build(IServiceProvider serviceProvider)
         {
-            return Object(serviceProvider);
+            // justified: legacy builder, a missing handler is the WS-05 failure the new builder removes
+            return Object!(serviceProvider);
         }
     }
 }

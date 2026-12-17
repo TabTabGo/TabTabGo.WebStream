@@ -18,7 +18,6 @@ namespace TabTabGo.WebStream.NotificationStorage.Services
     /// </summary>
     public class SendNotificationService(
         IPushEvent pushEvent,
-        IUserConnections userConnections,
         IUnitOfWork unitOfWork,
         INotificationRepository notifications,
         INotificationUserRepository users)

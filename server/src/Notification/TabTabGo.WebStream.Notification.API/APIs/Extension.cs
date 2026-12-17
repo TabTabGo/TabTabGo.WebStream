@@ -31,7 +31,7 @@ namespace TabTabGo.WebStream.Notification.API.APIs
                     if (string.IsNullOrEmpty(userId)) return Results.Forbid();
                     unitOfWork.BeginTransaction();
 
-                    await service.ReadAllNotifications(UserIdData.From(userId, securityService?.GetTenantId().ToString()), cancellationToken);
+                    await service.ReadAllNotifications(UserIdData.From(userId, securityService?.GetTenantId().ToString() ?? string.Empty), cancellationToken);
                     unitOfWork.Commit();
                     return Results.Ok();
                 })
@@ -53,7 +53,7 @@ namespace TabTabGo.WebStream.Notification.API.APIs
                     CancellationToken cancellationToken) =>
                 {
                     var userId = securityService?.GetUserId().ToString();
-                    var tenantId = securityService?.GetTenantId().ToString();
+                    var tenantId = securityService?.GetTenantId().ToString() ?? string.Empty;
 
                     if (string.IsNullOrEmpty(userId)) return Results.Forbid();
                     unitOfWork.BeginTransaction();
@@ -86,7 +86,7 @@ namespace TabTabGo.WebStream.Notification.API.APIs
                 ) =>
                 {
                     var userId = securityService?.GetUserId().ToString();
-                    var tenantId = securityService?.GetTenantId().ToString();
+                    var tenantId = securityService?.GetTenantId().ToString() ?? string.Empty;
                     if (string.IsNullOrEmpty(userId)) return Results.Forbid();
                     var result = await service.GetUserNotifications(UserIdData.From(userId, tenantId)
                         //how to get Current user ??? do we need to use tabtabgo.ISecureityService or add new Service 
@@ -114,7 +114,7 @@ namespace TabTabGo.WebStream.Notification.API.APIs
                     {
 
                         var userId = securityService?.GetUserId().ToString();
-                        var tenantId = securityService?.GetTenantId().ToString(); 
+                        var tenantId = securityService?.GetTenantId().ToString() ?? string.Empty; 
                         if (string.IsNullOrEmpty(userId)) return Results.Forbid();
                         var userNotification = repo.GetByUserIdAndNotificationId(UserIdData.From(userId,tenantId), notificationMessageId);
                         if (userNotification == null)

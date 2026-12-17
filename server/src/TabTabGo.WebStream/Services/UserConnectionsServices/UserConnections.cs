@@ -11,7 +11,7 @@ namespace TabTabGo.WebStream.Services.UserConnectionsServices
 {
     public class UserConnections : IUserConnections
     {
-        private readonly List<IUserConnections> _userConnections = null;
+        private readonly List<IUserConnections> _userConnections;
 
         public UserConnections(IEnumerable<IUserConnections> userConnections)
         {
@@ -20,7 +20,8 @@ namespace TabTabGo.WebStream.Services.UserConnectionsServices
 
         public List<string> GetUserConnectionIds(UserIdData userId)
         {
-            return _userConnections.FirstOrDefault().GetUserConnectionIds(userId);
+            // justified: legacy composite, replaced by the builder pipelines in A3 and removed in A9
+            return _userConnections.FirstOrDefault()!.GetUserConnectionIds(userId);
         }
 
         public Task<List<string>> GetUserConnectionIdsAsync(UserIdData userId, CancellationToken cancellationToken = default)
@@ -28,12 +29,12 @@ namespace TabTabGo.WebStream.Services.UserConnectionsServices
             throw new NotImplementedException();
         }
 
-        public UserIdData GetUserIdByConnectionId(string connectionId)
+        public UserIdData? GetUserIdByConnectionId(string connectionId)
         {
             throw new NotImplementedException();
         }
 
-        public Task<UserIdData> GetUserIdByConnectionIdAsync(string connectionId, CancellationToken cancellationToken = default)
+        public Task<UserIdData?> GetUserIdByConnectionIdAsync(string connectionId, CancellationToken cancellationToken = default)
         {
             throw new NotImplementedException();
         }

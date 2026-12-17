@@ -15,9 +15,9 @@ namespace TabTabGo.WebStream.AMQP.Services
         IServiceProvider _serviceProvider;
         readonly AMQPOptions _options;
         readonly Address _address;  
-        Connection _connection;
-        Session _session;
-        ReceiverLink _receiverLink;
+        Connection? _connection;
+        Session? _session;
+        ReceiverLink? _receiverLink;
         public TTHRedirectedMessagesConsumer(IServiceProvider serviceProvider, AMQPOptions options)
         {
             _serviceProvider = serviceProvider;
@@ -39,18 +39,22 @@ namespace TabTabGo.WebStream.AMQP.Services
         public Task StartAsync(CancellationToken cancellationToken)
         {
 
-            _connection = Connection.Factory.CreateAsync(_address).GetAwaiter().GetResult();
-            _session = new Session(_connection);
-            _receiverLink = new ReceiverLink(_session, "receiver-link", _options.QueueName);
+            var connection = Connection.Factory.CreateAsync(_address).GetAwaiter().GetResult();
+            var session = new Session(connection);
+            var receiverLink = new ReceiverLink(session, "receiver-link", _options.QueueName);
+            _connection = connection;
+            _session = session;
+            _receiverLink = receiverLink;
             return Task.Run(async () =>
              {
                  while (true)
                  {
-                     var message = await _receiverLink.ReceiveAsync();
+                     var message = await receiverLink.ReceiveAsync();
                      if (message != null)
                      {
                          var data = message.Body as byte[];
-                         QueueMessage queueMessage = JsonConvert.DeserializeObject<QueueMessage>(Encoding.UTF8.GetString(data));
+                         // justified: the wire contract is a byte[] JSON body and a non-null QueueMessage; ADR 0006 replaces this loop in A7
+                         QueueMessage queueMessage = JsonConvert.DeserializeObject<QueueMessage>(Encoding.UTF8.GetString(data!))!;
                          using (var scope = _serviceProvider.CreateAsyncScope())
                          {
                              var pushEvent = scope.ServiceProvider.GetRequiredService<IPushEvent>();
@@ -61,15 +65,16 @@ namespace TabTabGo.WebStream.AMQP.Services
                                  await pushEvent.PushToUserAsync(queueMessage.UserIdData, queueMessage.WebStreamMessage, cancellationToken);
                              }
                          }
-                         _receiverLink.Accept(message);
+                         receiverLink.Accept(message);
                      }
                  }
              }, cancellationToken);
         }
 
-        public async Task StopAsync(CancellationToken cancellationToken)
+        public Task StopAsync(CancellationToken cancellationToken)
         {
             this.Dispose();
+            return Task.CompletedTask;
         }
     }
 }

@@ -50,19 +50,19 @@ public class NotificationMessageDto
     public DateTime? ReadDateTime { get; set; }
     public object Message { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    public string EventName { get; set; }
+    public string? EventName { get; set; }
     
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    public string CreatedBy { get; set; }
+    public string? CreatedBy { get; set; }
     
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public DateTimeOffset CreatedDate { get; set; }
     
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    public IDictionary<string, object> ExtraProperties { get; set; }
+    public IDictionary<string, object>? ExtraProperties { get; set; }
     
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    public string UpdatedBy { get; set; }
+    public string? UpdatedBy { get; set; }
     
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public DateTimeOffset UpdatedDate { get; set; }

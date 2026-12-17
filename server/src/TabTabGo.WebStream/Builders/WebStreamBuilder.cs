@@ -16,20 +16,20 @@ namespace TabTabGo.WebStream.Builders
     }
     internal class WebStreamBuilderService<T, Imp> : WebStreamBuilderService where Imp:T
     {
-        internal Func<IServiceProvider, Imp> Function;
+        internal Func<IServiceProvider, Imp> Function = null!; // justified: always set by the object initializer in RegisteService
         internal override object Get(IServiceProvider serviceProvider)
         {
-            return Function(serviceProvider);
+            // justified: the registered factory returns a service instance, never null
+            return Function(serviceProvider)!;
         }
         internal override Type GetTypeToRegest() { return typeof(T); }
     }
     public class WebStreamBuilder
     {
 
-        Action<EventHandlerBuilder> _eventHandlerBuilder;
-        Action<PushEventBuilders.PushEventBuilder> _pushEventBuilder;
-        Action<ConnectionManagerBuilder> _connectionManagerBuilder;
-        Action<UserConnectionsBuilder> _userConnectionBuilder;
+        Action<EventHandlerBuilder>? _eventHandlerBuilder;
+        Action<PushEventBuilders.PushEventBuilder>? _pushEventBuilder;
+        Action<ConnectionManagerBuilder>? _connectionManagerBuilder;
 
         private readonly List<Type> _eventHandlerTypes = new List<Type>();
         private readonly List<WebStreamBuilderService> services = new List<WebStreamBuilderService>();
@@ -70,20 +70,23 @@ namespace TabTabGo.WebStream.Builders
         public IReceiveEvent BuildEventHandler(IServiceProvider provider)
         {
             var eventHandlerBuilder = new EventHandlerBuilder();
-            _eventHandlerBuilder(eventHandlerBuilder);
+            // justified: legacy builder, WS-05 failure when Setup* was not called
+            _eventHandlerBuilder!(eventHandlerBuilder);
             var eventHandler = eventHandlerBuilder.Build(provider);
             return eventHandler ?? new NullReceiveEvent();
         }
         public IPushEvent BuildIPushEvent(IServiceProvider serviceProvider)
         {
             var pushBuilder = new PushEventBuilder();
-            _pushEventBuilder(pushBuilder);
+            // justified: legacy builder, WS-05
+            _pushEventBuilder!(pushBuilder);
             return pushBuilder.Build(serviceProvider);
         }
         public IConnectionManager BuildIConnectionManager(IServiceProvider serviceProvider)
         {
             var connectionManagerBuilder = new ConnectionManagerBuilder();
-            _connectionManagerBuilder(connectionManagerBuilder);
+            // justified: legacy builder, WS-05
+            _connectionManagerBuilder!(connectionManagerBuilder);
             return connectionManagerBuilder.Build(serviceProvider);
         }
     }

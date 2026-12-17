@@ -20,7 +20,7 @@ namespace TabTabGo.WebStream.Services.Contract
         /// </summary>
         /// <param name="connectionId"></param>
         /// <returns>User Id of this connection</returns>
-        UserIdData GetUserIdByConnectionId(string connectionId);
+        UserIdData? GetUserIdByConnectionId(string connectionId);
         
         /// <summary>
         /// 
@@ -37,7 +37,7 @@ namespace TabTabGo.WebStream.Services.Contract
         /// <param name="connectionId"></param>
         /// <param name="cancellationToken"></param>
         /// <returns>User id of this connection</returns>
-        Task<UserIdData> GetUserIdByConnectionIdAsync(string connectionId, CancellationToken cancellationToken = default);
+        Task<UserIdData?> GetUserIdByConnectionIdAsync(string connectionId, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// 

@@ -20,10 +20,12 @@ namespace TabTabGo.WebStream.SignalR.Hub
         {
             await base.OnConnectedAsync();
             // get relative client info from headers
-            var host = Context.GetHttpContext().Request.Headers["Host"];
-            var userAgent = Context.GetHttpContext().Request.Headers["User-Agent"];
-            var realIP = Context.GetHttpContext().Request.Headers["X-Real-IP"];
-            var forwardeds = Context.GetHttpContext().Request.Headers["X-Forwarded-For"];
+            // justified: a hub connection always has an HttpContext on the WebSockets / SSE / long polling transports (WS-23 makes this null-safe in A4)
+            var httpContext = Context.GetHttpContext()!;
+            var host = httpContext.Request.Headers["Host"];
+            var userAgent = httpContext.Request.Headers["User-Agent"];
+            var realIP = httpContext.Request.Headers["X-Real-IP"];
+            var forwardeds = httpContext.Request.Headers["X-Forwarded-For"];
             var connectedInfo = new Dictionary<string, object>()
             {
                 {"Host", host},
@@ -42,7 +44,7 @@ namespace TabTabGo.WebStream.SignalR.Hub
                 await connectionManager.ReRegisterConnectionAsync(this.Context.ConnectionId, userId);
             }
         }
-        public override async Task OnDisconnectedAsync(Exception exception)
+        public override async Task OnDisconnectedAsync(Exception? exception)
         {
             var userId = GetUserIdData();
             await connectionManager.UnRegisterConnectionAsync(this.Context.ConnectionId, userId);
@@ -55,7 +57,7 @@ namespace TabTabGo.WebStream.SignalR.Hub
         }
         private UserIdData GetUserIdData()
         {
-            return UserIdData.From(securityService?.GetUserId().ToString(), securityService.GetTenantId().ToString());
+            return UserIdData.From(securityService.GetUserId().ToString() ?? string.Empty, securityService.GetTenantId().ToString() ?? string.Empty);
         }
     }
 }

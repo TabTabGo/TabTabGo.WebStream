@@ -11,23 +11,24 @@ using TabTabGo.WebStream.Notification.Repository;
 
 namespace TabTabGo.WebStream.Notification.EFCore.Repositories
 {
+#pragma warning disable CS8613, CS8766 // justified: TabTabGo.Core 8.0.1 GenericReadRepository annotates the FirstOrDefault* results as nullable while IGenericReadRepository does not (Core annotation mismatch; fixed on the Core 10 line)
     class EfNotificationUserRepository(DbContext context) : TabTabGo.Data.EF.Repositories.GenericRepository<NotificationUser, Guid>(context), INotificationUserRepository
     { 
-        public Task<PageList<NotificationUser>> GetPageListAsync(List<Expression<Func<NotificationUser, bool>>> criteria, string orderBy, bool isDesc, int pageSize, int pageNumber, CancellationToken cancellationToken = default)
+        public Task<PageList<NotificationUser>> GetPageListAsync(List<Expression<Func<NotificationUser, bool>>> criteria, string? orderBy, bool isDesc, int pageSize, int pageNumber, CancellationToken cancellationToken = default)
         {
-            IQueryable<NotificationUser> query = context.Set<NotificationUser>().AppleyCriteria(criteria).Include(s=>s.NotificationMessage);
+            IQueryable<NotificationUser> query = _dbContext.Set<NotificationUser>().AppleyCriteria(criteria).Include(s=>s.NotificationMessage);
             return new PagingListBuilder<NotificationUser>(query, pageNumber, pageSize, orderBy, isDesc).BuildWithFullCountAsync(cancellationToken);
         }
 
-        public PageList<NotificationUser> GetPageList(List<Expression<Func<NotificationUser, bool>>> criteria, string orderBy, bool isDesc, int pageSize, int pageNumber)
+        public PageList<NotificationUser> GetPageList(List<Expression<Func<NotificationUser, bool>>> criteria, string? orderBy, bool isDesc, int pageSize, int pageNumber)
         {
-            IQueryable<NotificationUser> query = context.Set<NotificationUser>().AppleyCriteria(criteria).Include(s => s.NotificationMessage);
+            IQueryable<NotificationUser> query = _dbContext.Set<NotificationUser>().AppleyCriteria(criteria).Include(s => s.NotificationMessage);
             return new PagingListBuilder<NotificationUser>(query, pageNumber, pageSize, orderBy, isDesc).BuildWithFullCount();
         }
 
         public void UpdateAllUnreadNotifications(UserIdData userId, NotificationUserStatus read, DateTime utcNow)
         {
-            _dbSet.Where(x => x.UserId == userId.UserId && x.TenantId==userId.TenantId && x.Status == NotificationUserStatus.Unread)
+            _dbContext.Set<NotificationUser>().Where(x => x.UserId == userId.UserId && x.TenantId==userId.TenantId && x.Status == NotificationUserStatus.Unread)
                 .ExecuteUpdate(calls =>
                      calls
                          .SetProperty(n => n.Status, read)
@@ -38,7 +39,7 @@ namespace TabTabGo.WebStream.Notification.EFCore.Repositories
 
         public Task UpdateAllUnreadNotificationsAsync(UserIdData userId, NotificationUserStatus read, DateTime utcNow)
         {
-           return  _dbSet.Where(x => x.UserId == userId.UserId && x.TenantId == userId.TenantId && x.Status == NotificationUserStatus.Unread)
+           return  _dbContext.Set<NotificationUser>().Where(x => x.UserId == userId.UserId && x.TenantId == userId.TenantId && x.Status == NotificationUserStatus.Unread)
                 .ExecuteUpdateAsync(calls =>
                     calls
                         .SetProperty(n => n.Status, read)
@@ -49,30 +50,31 @@ namespace TabTabGo.WebStream.Notification.EFCore.Repositories
 
         public List<NotificationUser> GetByUserId(UserIdData userId)
         {
-            return context.Set<NotificationUser>().Where(s => s.UserId.Equals(userId.UserId) && s.TenantId == userId.TenantId).Include(s=>s.NotificationMessage).ToList();
+            return _dbContext.Set<NotificationUser>().Where(s => s.UserId.Equals(userId.UserId) && s.TenantId == userId.TenantId).Include(s=>s.NotificationMessage).ToList();
         } 
-        public NotificationUser GetByUserIdAndNotificationId(UserIdData userId, Guid notificationId)
+        public NotificationUser? GetByUserIdAndNotificationId(UserIdData userId, Guid notificationId)
         {
-            return context.Set<NotificationUser>().Include(s => s.NotificationMessage).Where(s => s.NotificationMessageId.Equals(notificationId) && s.UserId.Equals(userId.UserId) && s.TenantId == userId.TenantId).FirstOrDefault();
+            return _dbContext.Set<NotificationUser>().Include(s => s.NotificationMessage).Where(s => s.NotificationMessageId.Equals(notificationId) && s.UserId.Equals(userId.UserId) && s.TenantId == userId.TenantId).FirstOrDefault();
         } 
-        public Task<NotificationUser> GetByUserIdAndNotificationIdAsync(UserIdData userId, Guid notificationId, CancellationToken cancellationToken = default)
+        public Task<NotificationUser?> GetByUserIdAndNotificationIdAsync(UserIdData userId, Guid notificationId, CancellationToken cancellationToken = default)
         {
-            return context.Set<NotificationUser>().Include(s => s.NotificationMessage).Where(s => s.NotificationMessageId.Equals(notificationId) && s.UserId.Equals(userId.UserId) && s.TenantId == userId.TenantId).FirstOrDefaultAsync(cancellationToken);
+            return _dbContext.Set<NotificationUser>().Include(s => s.NotificationMessage).Where(s => s.NotificationMessageId.Equals(notificationId) && s.UserId.Equals(userId.UserId) && s.TenantId == userId.TenantId).FirstOrDefaultAsync(cancellationToken);
         } 
         public Task<List<NotificationUser>> GetByUserIdAsync(UserIdData userId, CancellationToken cancellationToken = default)
         {
-            return context.Set<NotificationUser>().Include(s => s.NotificationMessage).Where(s => s.UserId.Equals(userId.UserId) && s.TenantId == userId.TenantId).ToListAsync(cancellationToken);
+            return _dbContext.Set<NotificationUser>().Include(s => s.NotificationMessage).Where(s => s.UserId.Equals(userId.UserId) && s.TenantId == userId.TenantId).ToListAsync(cancellationToken);
         }
 
-        public Task<NotificationUser> GetByUserIdAndUserNotificationId(UserIdData userId, Guid userNotificationId,CancellationToken cancellationToken)
+        public Task<NotificationUser?> GetByUserIdAndUserNotificationId(UserIdData userId, Guid userNotificationId,CancellationToken cancellationToken)
         {
-            return context.Set<NotificationUser>().Include(s => s.NotificationMessage).Where(s => s.Id.Equals(userNotificationId) && s.UserId.Equals(userId.UserId) && s.TenantId == userId.TenantId).FirstOrDefaultAsync(cancellationToken);
+            return _dbContext.Set<NotificationUser>().Include(s => s.NotificationMessage).Where(s => s.Id.Equals(userNotificationId) && s.UserId.Equals(userId.UserId) && s.TenantId == userId.TenantId).FirstOrDefaultAsync(cancellationToken);
 
         }
 
-        public NotificationUser GetByUserIdAndUserNotificationId(UserIdData userId, Guid userNotificationId)
+        public NotificationUser? GetByUserIdAndUserNotificationId(UserIdData userId, Guid userNotificationId)
         {
-            return context.Set<NotificationUser>().Include(s => s.NotificationMessage).Where(s => s.Id.Equals(userNotificationId) && s.UserId.Equals(userId.UserId) && s.TenantId == userId.TenantId).FirstOrDefault();
+            return _dbContext.Set<NotificationUser>().Include(s => s.NotificationMessage).Where(s => s.Id.Equals(userNotificationId) && s.UserId.Equals(userId.UserId) && s.TenantId == userId.TenantId).FirstOrDefault();
         }
     }
+#pragma warning restore CS8613, CS8766
 }

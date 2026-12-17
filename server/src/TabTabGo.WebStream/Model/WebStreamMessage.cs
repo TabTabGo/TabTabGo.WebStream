@@ -6,13 +6,13 @@ namespace TabTabGo.WebStream.Model
     {
 
         public Guid Id { set; get; }= Guid.NewGuid(); 
-        public WebStreamMessage(string eventName, object data)
+        public WebStreamMessage(string eventName, object? data)
         {
             this.EventName = eventName;
             this.Data = data;
         }
         public string EventName { get; private set; }
-        public object Data { get; private set; }
+        public object? Data { get; private set; }
 
         /// <summary>
         /// clone this message and cjange id and eventName
@@ -26,7 +26,7 @@ namespace TabTabGo.WebStream.Model
         /// clone this message and change id and data
         /// <br/> this will return new message without change current message
         /// </summary> 
-        public WebStreamMessage CreateMessageWithData(object data)
+        public WebStreamMessage CreateMessageWithData(object? data)
         {
             return new WebStreamMessage(EventName, data);
         }

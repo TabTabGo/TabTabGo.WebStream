@@ -28,7 +28,7 @@ namespace TabTabGo.WebStream.MessageStorage
         protected readonly IQueryable<T> Query;
         protected readonly int PageNumber;
         protected readonly int PageSize;
-        protected readonly string Order;
+        protected readonly string Order = string.Empty;
         protected readonly bool IsDesc;
         public PageingListBuilder(IQueryable<T> query, int pageNumber, int pageSize, string order, bool isDesc) : this(query, pageNumber, pageSize)
         {

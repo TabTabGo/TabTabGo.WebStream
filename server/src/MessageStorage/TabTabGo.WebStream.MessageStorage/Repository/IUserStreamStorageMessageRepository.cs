@@ -13,8 +13,8 @@ namespace TabTabGo.WebStream.MessageStorage.Repository
     { 
         Task<List<UserWebStreamStorageMessage>> GetByUserIdAsync(UserIdData userId, CancellationToken cancellationToken = default);
         List<UserWebStreamStorageMessage> GetByUserId(UserIdData userId);
-        Task<UserWebStreamStorageMessage> GetByUserIdAndNotificationIdAsync(UserIdData userId, Guid notificationId, CancellationToken cancellationToken = default);
-        UserWebStreamStorageMessage GetByUserIdAndNotificationId(UserIdData userId, Guid notificationId);  
+        Task<UserWebStreamStorageMessage?> GetByUserIdAndNotificationIdAsync(UserIdData userId, Guid notificationId, CancellationToken cancellationToken = default);
+        UserWebStreamStorageMessage? GetByUserIdAndNotificationId(UserIdData userId, Guid notificationId);  
         Task<PageList<UserWebStreamStorageMessage>> GetPageListAsync(List<Expression<Func<UserWebStreamStorageMessage, bool>>> criteria, string orderBy, bool isDesc, int pageSize,int pageNumber, CancellationToken cancellationToken = default);
         PageList<UserWebStreamStorageMessage> GetPageList(List<Expression<Func<UserWebStreamStorageMessage, bool>>> criteria, string orderBy, bool isDesc, int pageSize, int pageNumber); 
     }

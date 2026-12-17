@@ -4,9 +4,9 @@ namespace TabTabGo.WebStream.Notification.Module
 {
     public class UserNotificationFilter
     {
-        public string Q { get; set; }
-        public string Status { get; set; }
-        public string EventsNames { get; set; }  
+        public string? Q { get; set; }
+        public string? Status { get; set; }
+        public string? EventsNames { get; set; }  
         public DateTime? NotifiedDateTimeRangeStart { get; set; }
         public DateTime? NotifiedDateTimeRangeEnd { get; set; } 
         public DateTime? ReadDateRangeStart { get; set; }

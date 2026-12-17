@@ -1,4 +1,5 @@
 ﻿using TabTabGo.Core.Data;
+using TabTabGo.WebStream.MessageStorage.Entites;
 using TabTabGo.WebStream.Model;
 using TabTabGo.WebStream.Services.Contract;
 
@@ -25,14 +26,14 @@ namespace TabTabGo.WebStream.MessageStorage.Services
             return (await _userConnectionRepository.GetByUserIdAsync(userId, cancellationToken)).Select(userConnection => userConnection.ConnectionId).ToList();
         }
 
-        public UserIdData GetUserIdByConnectionId(string connectionId)
+        public UserIdData? GetUserIdByConnectionId(string connectionId)
         {
             var result = _userConnectionRepository.GetByConnectionId(connectionId);
             if (result == null) return null;
             return UserIdData.From(result.UserId, result.TenantId);
         }
 
-        public async Task<UserIdData> GetUserIdByConnectionIdAsync(string connectionId, CancellationToken cancellationToken = default)
+        public async Task<UserIdData?> GetUserIdByConnectionIdAsync(string connectionId, CancellationToken cancellationToken = default)
         {
             var result = (await _userConnectionRepository.GetByConnectionIdAsync(connectionId, cancellationToken));
             if (result == null) return null;
@@ -58,6 +59,7 @@ namespace TabTabGo.WebStream.MessageStorage.Services
         {
             return connectionIds
                .Select(connectionId => _userConnectionRepository.GetByConnectionId(connectionId))
+               .OfType<UserConnection>()
                .Select(userConnection => UserIdData.From(userConnection.UserId, userConnection.TenantId))
                .ToList();
         }
@@ -65,7 +67,7 @@ namespace TabTabGo.WebStream.MessageStorage.Services
         public async Task<List<UserIdData>> GetUsersIdsByConnectionIdsAsync(IEnumerable<string> connectionIds, CancellationToken cancellationToken = default)
         {
             var userConnections = await Task.WhenAll(connectionIds.Select(connectionId => _userConnectionRepository.GetByConnectionIdAsync(connectionId, cancellationToken)));
-            return userConnections.Select(uc => UserIdData.From(uc.UserId, uc.TenantId)).ToList();
+            return userConnections.OfType<UserConnection>().Select(uc => UserIdData.From(uc.UserId, uc.TenantId)).ToList();
         }
     }
 }

@@ -11,26 +11,28 @@ using static Microsoft.EntityFrameworkCore.DbLoggerCategory.Database;
 
 namespace TabTabGo.WebStream.MessageStorage.EFCore.Repositories
 {
+#pragma warning disable CS8613, CS8766 // justified: TabTabGo.Core 8.0.1 GenericReadRepository annotates the FirstOrDefault* results as nullable while IGenericReadRepository does not (Core annotation mismatch; fixed on the Core 10 line)
     class EfUserConnectionRepository(DbContext context) : TabTabGo.Data.EF.Repositories.GenericRepository<UserConnection, Guid>(context), IUserConnectionRepository
     {
-        public UserConnection GetByConnectionId(string connectionId)
+        public UserConnection? GetByConnectionId(string connectionId)
         {
-            return context.Set<UserConnection>().Where(s => s.ConnectionId.Equals(connectionId)).FirstOrDefault();
+            return _dbContext.Set<UserConnection>().Where(s => s.ConnectionId.Equals(connectionId)).FirstOrDefault();
         }
 
-        public Task<UserConnection> GetByConnectionIdAsync(string connectionId, CancellationToken cancellationToken = default)
+        public Task<UserConnection?> GetByConnectionIdAsync(string connectionId, CancellationToken cancellationToken = default)
         {
-            return context.Set<UserConnection>().Where(s => s.ConnectionId.Equals(connectionId)).FirstOrDefaultAsync(cancellationToken);
+            return _dbContext.Set<UserConnection>().Where(s => s.ConnectionId.Equals(connectionId)).FirstOrDefaultAsync(cancellationToken);
         }
 
         public List<UserConnection> GetByUserId(UserIdData userId)
         {
-            return context.Set<UserConnection>().Where(s => s.UserId.Equals(userId.UserId) && s.TenantId.Equals(userId.TenantId)).ToList();
+            return _dbContext.Set<UserConnection>().Where(s => s.UserId.Equals(userId.UserId) && s.TenantId.Equals(userId.TenantId)).ToList();
         }
 
         public Task<List<UserConnection>> GetByUserIdAsync(UserIdData userId, CancellationToken cancellationToken = default)
         {
-            return context.Set<UserConnection>().Where(s => s.UserId.Equals(userId.UserId) && s.TenantId.Equals(userId.TenantId)).ToListAsync(cancellationToken);
+            return _dbContext.Set<UserConnection>().Where(s => s.UserId.Equals(userId.UserId) && s.TenantId.Equals(userId.TenantId)).ToListAsync(cancellationToken);
         }
     }
+#pragma warning restore CS8613, CS8766
 }

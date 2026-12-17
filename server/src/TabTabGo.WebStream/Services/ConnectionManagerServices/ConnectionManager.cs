@@ -11,7 +11,7 @@ namespace TabTabGo.WebStream.Services.ConnectionManagerServices
 {
     public class ConnectionManager : IConnectionManager
     {
-        private readonly List<IConnectionManager> _connectionManagers = null;
+        private readonly List<IConnectionManager> _connectionManagers;
         public ConnectionManager(IEnumerable<IConnectionManager> connectionManagers)
         {
             _connectionManagers = connectionManagers.ToList();

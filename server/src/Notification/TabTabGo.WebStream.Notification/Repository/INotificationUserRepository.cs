@@ -14,15 +14,15 @@ namespace TabTabGo.WebStream.Notification.Repository
     { 
         Task<List<NotificationUser>> GetByUserIdAsync(UserIdData userId, CancellationToken cancellationToken = default);
         List<NotificationUser> GetByUserId(UserIdData userId);
-        Task<NotificationUser> GetByUserIdAndNotificationIdAsync(UserIdData userId, Guid notificationId,
+        Task<NotificationUser?> GetByUserIdAndNotificationIdAsync(UserIdData userId, Guid notificationId,
             CancellationToken cancellationToken = default);
-        NotificationUser GetByUserIdAndNotificationId(UserIdData userId, Guid notificationId);
+        NotificationUser? GetByUserIdAndNotificationId(UserIdData userId, Guid notificationId);
 
-        NotificationUser GetByUserIdAndUserNotificationId(UserIdData userId, Guid userNotificationId);
-        Task<NotificationUser> GetByUserIdAndUserNotificationId(UserIdData userId, Guid userNotificationId, CancellationToken cancellationToken);
+        NotificationUser? GetByUserIdAndUserNotificationId(UserIdData userId, Guid userNotificationId);
+        Task<NotificationUser?> GetByUserIdAndUserNotificationId(UserIdData userId, Guid userNotificationId, CancellationToken cancellationToken);
         
-        Task<PageList<NotificationUser>> GetPageListAsync(List<Expression<Func<NotificationUser, bool>>> criteria, string orderBy, bool isDesc, int pageSize,int pageNumber, CancellationToken cancellationToken = default);
-        PageList<NotificationUser> GetPageList(List<Expression<Func<NotificationUser, bool>>> criteria, string orderBy, bool isDesc, int pageSize, int pageNumber);
+        Task<PageList<NotificationUser>> GetPageListAsync(List<Expression<Func<NotificationUser, bool>>> criteria, string? orderBy, bool isDesc, int pageSize,int pageNumber, CancellationToken cancellationToken = default);
+        PageList<NotificationUser> GetPageList(List<Expression<Func<NotificationUser, bool>>> criteria, string? orderBy, bool isDesc, int pageSize, int pageNumber);
         void UpdateAllUnreadNotifications(UserIdData userId, NotificationUserStatus read, DateTime utcNow);
         Task UpdateAllUnreadNotificationsAsync(UserIdData userId, NotificationUserStatus read, DateTime utcNow);
     }
