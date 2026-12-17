@@ -38,7 +38,7 @@ public class RepositoryAndMappingTests
 
         var user = context.Model.FindEntityType(typeof(NotificationUser))!;
         var indexes = user.GetIndexes().Select(i => string.Join(',', i.Properties.Select(p => p.Name))).Order().ToList();
-        Assert.Equal(["UserId,TenantId,NotifiedDateTime,Status", "UserId,TenantId,ReadDateTime"], indexes.OrderByDescending(i => i));
+        Assert.Equal(["NotificationMessageId", "UserId,TenantId,NotifiedDateTime,Status", "UserId,TenantId,ReadDateTime"], indexes); // the first is the foreign-key index EF adds
         Assert.NotNull(user.GetQueryFilter());
         Assert.NotNull(context.Model.FindEntityType(typeof(NotificationMessage))!.GetQueryFilter());
     }

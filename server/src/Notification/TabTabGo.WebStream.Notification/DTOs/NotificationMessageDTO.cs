@@ -23,10 +23,16 @@ public class NotificationMessageDto
         NotifiedDateTime = notifiedDateTime;
         Message = message.Message;
         CreatedBy = notifiedBy;
-        CreatedDate = DateTimeOffset.UtcNow;
+        CreatedDate = new DateTimeOffset(DateTime.SpecifyKind(notifiedDateTime, DateTimeKind.Utc));
     }
     public NotificationMessageDto(Entities.NotificationUser notificationUser) 
     {
+        ArgumentNullException.ThrowIfNull(notificationUser);
+        if (notificationUser.NotificationMessage is null)
+        {
+            throw new ArgumentException("The notification message is not loaded: include it in the query.", nameof(notificationUser));
+        }
+
         Id = notificationUser.NotificationMessage.Id;
         Status = notificationUser.Status;
         NotifiedDateTime = notificationUser.NotifiedDateTime;

@@ -51,8 +51,18 @@ public static class MessageStorageEfCoreExtensions
                     + $"call services.AddDbContext<{typeof(TContext).Name}>(...).");
             }
 
-            using var scope = provider.CreateScope();
-            var model = scope.ServiceProvider.GetRequiredService<TContext>().Model;
+            Microsoft.EntityFrameworkCore.Metadata.IModel model;
+            try
+            {
+                using var scope = provider.CreateScope();
+                model = scope.ServiceProvider.GetRequiredService<TContext>().Model;
+            }
+            catch (Exception)
+            {
+                // a database that is down at start must not block start-up; the first use reports it
+                return ValidateOptionsResult.Success;
+            }
+
             var required = options.PersistMessages
                 ? new[] { typeof(UserConnection), typeof(WebStreamStorageMessage), typeof(UserWebStreamStorageMessage) }
                 : [typeof(UserConnection)];

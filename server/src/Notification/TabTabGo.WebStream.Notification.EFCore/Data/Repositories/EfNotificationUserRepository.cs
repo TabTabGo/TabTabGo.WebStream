@@ -36,15 +36,18 @@ namespace TabTabGo.WebStream.Notification.EFCore.Repositories
                 );
         }
 
-        public Task UpdateAllUnreadNotificationsAsync(UserIdData userId, NotificationUserStatus read, DateTime utcNow)
+        public Task UpdateAllUnreadNotificationsAsync(UserIdData userId, NotificationUserStatus read, DateTime utcNow) =>
+            UpdateAllUnreadNotificationsAsync(userId, read, utcNow, CancellationToken.None);
+
+        public Task UpdateAllUnreadNotificationsAsync(UserIdData userId, NotificationUserStatus read, DateTime utcNow, CancellationToken cancellationToken)
         {
            return  _dbContext.Set<NotificationUser>().Where(x => x.UserId == userId.UserId && x.TenantId == userId.TenantId && x.Status == NotificationUserStatus.Unread)
                 .ExecuteUpdateAsync(calls =>
                     calls
                         .SetProperty(n => n.Status, read)
                         .SetProperty(n => n.UpdatedDate, utcNow)
-                        .SetProperty(n => n.ReadDateTime, utcNow)
-                );
+                        .SetProperty(n => n.ReadDateTime, utcNow),
+                    cancellationToken);
         }
 
         public List<NotificationUser> GetByUserId(UserIdData userId)

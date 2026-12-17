@@ -70,7 +70,7 @@ public class DefaultNotificationServicesTests
     {
         await Search(new UserNotificationFilter { EventsNames = "SendNotification|Other" });
 
-        Assert.Equal(["SendNotification", "Other"], Matching(Row("SendNotification"), Row("OTHER"), Row("Unrelated")));
+        Assert.Equal(["SendNotification", "OTHER"], Matching(Row("SendNotification"), Row("OTHER"), Row("Unrelated")));
     }
 
     [Fact]
