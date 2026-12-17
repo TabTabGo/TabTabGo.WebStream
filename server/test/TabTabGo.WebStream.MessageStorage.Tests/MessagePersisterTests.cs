@@ -121,19 +121,22 @@ public class MessagePersisterTests
         // the legacy PushToStorageOnSuccess pushed again to every connection of the user (WS-43); the origin step never delivers
         var services = new ServiceCollection();
         var target = new RecordingTarget();
-        services.AddSingleton(_connections.Object);
+        var rows = new Mock<IUserConnectionRepository>();
+        rows.Setup(r => r.GetByConnectionIdAsync("a1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new UserConnection { ConnectionId = "a1", UserId = "alice", TenantId = "t1" });
+        services.AddSingleton(rows.Object);
         services.AddSingleton(_messages.Object);
         services.AddSingleton(_recipients.Object);
         services.AddSingleton(_unitOfWork.Object);
         services.AddSingleton(target);
         services.AddWebStream().AddPushEvent<RecordingTarget>().AddMessageStorage(o => o.PersistMessages = true);
-        _connections.Setup(c => c.GetUserIdByConnectionIdAsync("a1", It.IsAny<CancellationToken>())).ReturnsAsync(Alice);
         using var provider = services.BuildServiceProvider();
         using var scope = provider.CreateScope();
 
         await scope.ServiceProvider.GetRequiredService<IPushEvent>().PushAsync("a1", new WebStreamMessage("e", null));
 
         Assert.Equal(["PushAsync"], target.Calls);
+        Assert.Equal("alice", Assert.Single(_insertedRecipients).UserId);
     }
 
     private sealed class RecordingTarget : IPushEvent
