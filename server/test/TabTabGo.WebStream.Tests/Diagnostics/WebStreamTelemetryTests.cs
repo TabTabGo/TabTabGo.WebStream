@@ -9,6 +9,7 @@ using TabTabGo.WebStream.TestKit;
 
 namespace TabTabGo.WebStream.Tests.Diagnostics;
 
+[Collection(TelemetryCollection.Name)]
 public class WebStreamTelemetryTests
 {
     private static readonly UserIdData User = UserIdData.From("u1", "t1");
@@ -93,15 +94,20 @@ public class WebStreamTelemetryTests
         {
             _meters.InstrumentPublished = (instrument, listener) =>
             {
-                if (instrument.Meter.Name == WebStreamTelemetry.Name)
+                // only the two counters this class asserts on; other instruments (connection.active) carry no outcome tag
+                if (instrument.Meter.Name == WebStreamTelemetry.Name
+                    && instrument.Name is "webstream.push.count" or "webstream.client_event.count")
                 {
                     listener.EnableMeasurementEvents(instrument);
                 }
             };
             _meters.SetMeasurementEventCallback<long>((instrument, value, tags, _) =>
             {
-                var outcome = tags.ToArray().Single(t => t.Key == WebStreamTelemetry.OutcomeTag).Value;
-                Measurements.Add($"{instrument.Name}:{outcome}:{value}");
+                var outcome = tags.ToArray().FirstOrDefault(tag => tag.Key == WebStreamTelemetry.OutcomeTag).Value;
+                if (outcome is not null)
+                {
+                    Measurements.Add($"{instrument.Name}:{outcome}:{value}");
+                }
             });
             _meters.Start();
 

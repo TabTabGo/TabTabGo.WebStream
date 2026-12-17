@@ -9,6 +9,7 @@ using TabTabGo.WebStream.TestKit;
 
 namespace TabTabGo.WebStream.Tests.Pipeline;
 
+[Collection(TelemetryCollection.Name)]
 public class PushPipelineTests
 {
     private static readonly UserIdData User = UserIdData.From("u1", "t1");

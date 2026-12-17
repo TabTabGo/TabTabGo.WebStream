@@ -11,6 +11,7 @@ using TabTabGo.WebStream.TestKit;
 
 namespace TabTabGo.WebStream.Tests.Inbound;
 
+[Collection(TelemetryCollection.Name)]
 public class WebStreamInboundTests
 {
     private static readonly UserIdData Alice = UserIdData.From("alice", "tenant-1");
