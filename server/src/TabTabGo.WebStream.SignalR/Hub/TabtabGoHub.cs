@@ -20,6 +20,10 @@ namespace TabTabGo.WebStream.SignalR.Hub
         ILogger<WebStreamHub<TUserKey, TTenantKey>>? logger = null)
         : Microsoft.AspNetCore.SignalR.Hub where TUserKey : struct where TTenantKey : struct
     {
+        private const string UserItemKey = "TabTabGo.WebStream.User";
+
+        private static readonly object Anonymous = new();
+
         public override async Task OnConnectedAsync()
         {
             await base.OnConnectedAsync();
@@ -65,9 +69,23 @@ namespace TabTabGo.WebStream.SignalR.Hub
         }
 
         private WebStreamConnection Connection(bool withMetadata) =>
-            new(Constants.TransportName, Context.ConnectionId, CurrentUser(), withMetadata ? Metadata() : null);
+            new(Constants.TransportName, Context.ConnectionId, ConnectionUser(), withMetadata ? Metadata() : null);
 
-        private UserIdData? CurrentUser()
+        // The identity is resolved once, at connect, and kept for the life of the connection: later invocations and the
+        // disconnect see the connect-time user whatever the transport (a disconnect must release the row it stored).
+        private UserIdData? ConnectionUser()
+        {
+            if (Context.Items.TryGetValue(UserItemKey, out var stored))
+            {
+                return stored as UserIdData;
+            }
+
+            var user = ResolveUser();
+            Context.Items[UserItemKey] = (object?)user ?? Anonymous;
+            return user;
+        }
+
+        private UserIdData? ResolveUser()
         {
             var userId = securityService.GetUserId();
             return userId is null

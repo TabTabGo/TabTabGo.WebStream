@@ -25,7 +25,7 @@
     <Right>lib/net8.0/TabTabGo.WebStream.SignalR.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
-  <!-- WB-S1 (ADR 0002 rev 4): the hub delegates to IWebStreamInbound and no longer takes IReceiveEvent, IConnectionManager or IUserConnections; map it with MapWebStreamHub -->
+  <!-- WB2a (ADR 0002 rev 4): the hub delegates to IWebStreamInbound and no longer takes IReceiveEvent, IConnectionManager or IUserConnections; map it with MapWebStreamHub -->
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:TabTabGo.WebStream.SignalR.Hub.WebStreamHub`2.#ctor(TabTabGo.WebStream.Services.Contract.IReceiveEvent,TabTabGo.WebStream.Services.Contract.IConnectionManager,TabTabGo.Core.Services.ISecurityService{`0,`1},TabTabGo.WebStream.Services.Contract.IUserConnections)</Target>

@@ -184,4 +184,31 @@ public class HubTests
         Assert.Equal(string.Empty, message.EventName);
         Assert.Null(message.Data);
     }
+
+    [Fact]
+    public async Task Identity_IsResolvedOnce_PerConnection()
+    {
+        var harness = new HubHarness();
+        await harness.Hub().OnConnectedAsync();
+        harness.Security.Setup(s => s.GetUserId()).Returns((int?)null); // the transport no longer shows the request
+
+        await harness.Hub().ClientEvent(new SignalReceiveEvent { EventName = "chat" });
+        await harness.Hub().OnDisconnectedAsync(null);
+
+        Assert.Equal(UserIdData.From("7", "3"), Assert.Single(harness.Inbound.Received).Connection.User);
+        Assert.Equal(UserIdData.From("7", "3"), Assert.Single(harness.Inbound.Disconnected).User);
+    }
+
+    [Fact]
+    public async Task Identity_Anonymous_StaysAnonymous_ForTheConnection()
+    {
+        var harness = new HubHarness(userId: null);
+        harness.Options.AllowAnonymous = true;
+        await harness.Hub().OnConnectedAsync();
+        harness.Security.Setup(s => s.GetUserId()).Returns((int?)5); // a later call must not turn the connection into a user
+
+        await harness.Hub().ClientEvent(new SignalReceiveEvent { EventName = "chat" });
+
+        Assert.Null(Assert.Single(harness.Inbound.Received).Connection.User);
+    }
 }

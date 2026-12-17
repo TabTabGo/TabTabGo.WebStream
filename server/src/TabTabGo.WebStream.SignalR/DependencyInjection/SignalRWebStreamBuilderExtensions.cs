@@ -31,7 +31,7 @@ public static class SignalRWebStreamBuilderExtensions
     {
         ArgumentNullException.ThrowIfNull(builder);
         var services = builder.Services;
-        services.AddSignalR();
+        var signalR = services.AddSignalR();
 
         var options = services.AddOptions<WebStreamHubOptions>();
         if (builder.Configuration is not null)
@@ -47,13 +47,16 @@ public static class SignalRWebStreamBuilderExtensions
         options.ValidateOnStart();
         if (!services.Any(d => d.ServiceType == typeof(IValidateOptions<WebStreamHubOptions>)))
         {
+            // AddHubOptions marks the per-hub options as set; without it SignalR ignores them and the global limit applies (R-24).
+            // The filter keeps the connect-time request visible to the host's ISecurityService on every transport (R-21).
+            signalR.AddHubOptions<WebStreamHub<TUserKey, TTenantKey>>(hub => hub.AddFilter<HttpContextHubFilter>());
+            services.AddOptions<HubOptions<WebStreamHub<TUserKey, TTenantKey>>>()
+                .Configure<IOptions<WebStreamHubOptions>>((hub, hubOptions) => hub.MaximumReceiveMessageSize = hubOptions.Value.MaxReceiveMessageBytes);
             // the validator reads the live collection, so it sees sources registered after this call
             services.AddSingleton<IValidateOptions<WebStreamHubOptions>>(
                 sp => new WebStreamHubOptionsValidator<TUserKey, TTenantKey>(services, sp.GetRequiredService<IServiceProviderIsService>()));
         }
 
-        services.AddOptions<HubOptions<WebStreamHub<TUserKey, TTenantKey>>>()
-            .Configure<IOptions<WebStreamHubOptions>>((hub, hubOptions) => hub.MaximumReceiveMessageSize = hubOptions.Value.MaxReceiveMessageBytes);
 
         return builder
             .AddPushEvent<PushSignalREvent<TUserKey, TTenantKey>>()

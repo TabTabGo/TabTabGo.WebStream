@@ -30,6 +30,7 @@ public sealed class HubHarness
         Security.Setup(s => s.GetUserId()).Returns(userId);
         Security.Setup(s => s.GetTenantId()).Returns(tenantId);
         Context.SetupGet(c => c.ConnectionId).Returns("conn-1");
+        Context.SetupGet(c => c.Items).Returns(new Dictionary<object, object?>());
         Context.SetupGet(c => c.ConnectionAborted).Returns(CancellationToken.None);
         var features = new FeatureCollection();
         if (withHttpContext)

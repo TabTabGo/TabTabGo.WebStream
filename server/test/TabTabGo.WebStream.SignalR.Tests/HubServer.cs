@@ -44,10 +44,11 @@ public sealed class HubServer : IAsyncDisposable
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<ISecurityService<int, int>>(sp =>
         {
-            var user = sp.GetRequiredService<IHttpContextAccessor>().HttpContext?.User;
+            var accessor = sp.GetRequiredService<IHttpContextAccessor>();
             var security = new Mock<ISecurityService<int, int>>();
-            security.Setup(s => s.GetUserId()).Returns(int.TryParse(user?.FindFirstValue("uid"), out var id) ? id : null);
-            security.Setup(s => s.GetTenantId()).Returns(int.TryParse(user?.FindFirstValue("tid"), out var tenant) ? tenant : null);
+            // read on every call, like a host implementation: the accessor may have no request outside the hub filter
+            security.Setup(s => s.GetUserId()).Returns(() => int.TryParse(accessor.HttpContext?.User.FindFirstValue("uid"), out var id) ? id : null);
+            security.Setup(s => s.GetTenantId()).Returns(() => int.TryParse(accessor.HttpContext?.User.FindFirstValue("tid"), out var tenant) ? tenant : null);
             return security.Object;
         });
         builder.Services.AddSingleton<IWebStreamInbound>(inbound);

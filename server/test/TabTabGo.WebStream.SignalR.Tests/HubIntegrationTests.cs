@@ -70,13 +70,14 @@ public class HubIntegrationTests
         await using var client = server.Connect(transport: HttpTransportType.LongPolling);
         await client.StartAsync();
         await Eventually(() => server.Inbound.Connected.FirstOrDefault());
+        var connectionId = client.ConnectionId;
 
         await client.StopAsync();
 
         var disconnected = await Eventually(() => server.Inbound.Disconnected.FirstOrDefault());
         // not anonymous: the disconnect resolves the same user as the connect, so the stored row and the gauge are released
         Assert.Equal(UserIdData.From("7", "3"), disconnected.User);
-        Assert.Equal(client.ConnectionId, disconnected.ConnectionId);
+        Assert.Equal(connectionId, disconnected.ConnectionId);
     }
 
     [Theory]
