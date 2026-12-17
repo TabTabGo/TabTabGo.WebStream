@@ -21,12 +21,19 @@ internal static class WebStreamTelemetry
 
     public const string OutcomeIgnored = "ignored";
 
+    public const string OutcomeRejected = "rejected";
+
+    public const string TransportTag = "webstream.transport";
+
     public static readonly ActivitySource Source = new(Name);
 
     private static readonly Meter Meter = new(Name);
 
     public static readonly Counter<long> PushCount = Meter.CreateCounter<long>(
         "webstream.push.count", description: "Pushes made through IPushEvent, by outcome.");
+
+    public static readonly UpDownCounter<long> ConnectionActive = Meter.CreateUpDownCounter<long>(
+        "webstream.connection.active", description: "Connections currently open, by transport.");
 
     public static readonly Counter<long> ClientEventCount = Meter.CreateCounter<long>(
         "webstream.client_event.count", description: "Events received from clients, by outcome.");

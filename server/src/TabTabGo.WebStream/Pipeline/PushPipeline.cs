@@ -11,10 +11,11 @@ namespace TabTabGo.WebStream.Pipeline;
 /// one after the other in registration order. The first exception stops the push and propagates. Every push is one
 /// activity and one count, tagged with its outcome.
 /// </summary>
-/// <param name="steps">The steps already in run order.</param>
-internal sealed class PushPipeline(IEnumerable<IPushEvent> steps) : IPushEvent
+/// <param name="originSteps">Push logging (when enabled) and the origin steps, in run order; the first exception stops the push.</param>
+/// <param name="deliveryTargets">The delivery targets in registration order.</param>
+internal sealed class PushPipeline(IEnumerable<IPushEvent> originSteps, IEnumerable<IPushEvent> deliveryTargets) : IPushEvent
 {
-    private readonly CompositePushEvent _steps = new(steps);
+    private readonly CompositePushEvent _steps = new(originSteps.Concat(deliveryTargets)); // TODO: red stub, targets are isolated in the fix commit
 
     public Task PushAsync(IEnumerable<string> connectionIds, WebStreamMessage message, CancellationToken cancellationToken = default) =>
         Run(message, () => _steps.PushAsync(Materialize(connectionIds), message, cancellationToken));

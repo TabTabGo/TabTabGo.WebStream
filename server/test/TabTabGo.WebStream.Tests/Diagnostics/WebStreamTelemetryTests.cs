@@ -24,7 +24,7 @@ public class WebStreamTelemetryTests
     public async Task Push_Success_CountsAndStartsASpan()
     {
         using var capture = new Capture();
-        var pipeline = new PushPipeline([new RecordingPushEvent()]);
+        var pipeline = new PushPipeline([], [new RecordingPushEvent()]);
 
         await pipeline.PushAsync("c1", new WebStreamMessage("invoice.paid", null));
 
@@ -39,7 +39,7 @@ public class WebStreamTelemetryTests
     public async Task Push_Failure_CountsFailureAndMarksTheSpanAsError()
     {
         using var capture = new Capture();
-        var pipeline = new PushPipeline([new RecordingPushEvent { Failure = new InvalidOperationException("x") }]);
+        var pipeline = new PushPipeline([], [new RecordingPushEvent { Failure = new InvalidOperationException("x") }]);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => pipeline.PushToUserAsync(User, new WebStreamMessage("e", null)));
 

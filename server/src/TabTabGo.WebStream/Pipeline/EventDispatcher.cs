@@ -9,7 +9,7 @@ namespace TabTabGo.WebStream.Pipeline;
 
 /// <summary>
 /// Routes an event received from a client to every registered handler whose rule matches. Handlers run one after the other
-/// in registration order and are awaited, so their work finishes inside the hub invocation (and its scope); the first
+/// in registration order and are awaited, so their work finishes inside the inbound invocation (and its scope); the first
 /// exception propagates. With no matching handler the event is ignored. An event without a name matches nothing.
 /// </summary>
 internal sealed class EventDispatcher(

@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using TabTabGo.WebStream.DependencyInjection;
+using TabTabGo.WebStream.Inbound;
 using TabTabGo.WebStream.Pipeline;
 using TabTabGo.WebStream.Services.ConnectionManagerServices;
 using TabTabGo.WebStream.Services.Contract;
@@ -56,6 +57,7 @@ public static class WebStreamServiceCollectionExtensions
             services.TryAddScoped<IConnectionManager>(BuildConnectionManager);
             services.TryAddScoped<IUserConnections>(BuildUserConnections);
             services.TryAddScoped<IReceiveEvent>(BuildReceive);
+            services.TryAddScoped<IWebStreamInbound, WebStreamInbound>();
         }
 
         var options = services.AddOptions<WebStreamOptions>();
@@ -83,8 +85,7 @@ public static class WebStreamServiceCollectionExtensions
         }
 
         steps.AddRange(Resolve<IPushEvent>(provider, registry.OriginSteps));
-        steps.AddRange(Resolve<IPushEvent>(provider, registry.DeliveryTargets));
-        return new PushPipeline(steps);
+        return new PushPipeline(steps, Resolve<IPushEvent>(provider, registry.DeliveryTargets));
     }
 
     private static LocalPushPipeline BuildLocalPush(IServiceProvider provider) =>

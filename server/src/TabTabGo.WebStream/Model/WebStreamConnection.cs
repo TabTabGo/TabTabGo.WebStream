@@ -1,0 +1,12 @@
+namespace TabTabGo.WebStream.Model;
+
+/// <summary>One client connection as a transport sees it.</summary>
+/// <param name="Transport">The transport name, for example <c>signalr</c>; required.</param>
+/// <param name="ConnectionId">The connection id; required. Opaque and unique across transports: SignalR uses its native ids, every other transport uses <c>{scheme}:{nativeId}</c>.</param>
+/// <param name="User">The authenticated user, or <c>null</c> for an anonymous connection.</param>
+/// <param name="Metadata">Optional connection details (host, user agent, ...) stored with the connection; values are never logged.</param>
+public sealed record WebStreamConnection(
+    string Transport,
+    string ConnectionId,
+    UserIdData? User,
+    IReadOnlyDictionary<string, object>? Metadata = null);

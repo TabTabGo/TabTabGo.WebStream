@@ -19,4 +19,7 @@ public class WebStreamOptions
     /// Has no effect unless <see cref="LogPushes"/> or <see cref="LogReceivedEvents"/> is set.
     /// </summary>
     public bool LogPayloads { get; set; }
+
+    /// <summary>Rules for the events clients send (bound from <c>WebStream:ClientEvents</c>).</summary>
+    public ClientEventOptions ClientEvents { get; set; } = new();
 }

@@ -12,7 +12,7 @@ namespace TabTabGo.WebStream.Services.Contract
         Task OnEventReceived(UserIdData userId, WebStreamMessage message);
 
         /// <summary>
-        /// Handles an event received from a client and observes the cancellation token of the hub invocation.
+        /// Handles an event received from a client and observes the cancellation token of the inbound invocation.
         /// The default implementation delegates to <see cref="OnEventReceived(UserIdData, WebStreamMessage)"/>, so
         /// implementations written before the token existed keep working; override it to use the token.
         /// </summary>

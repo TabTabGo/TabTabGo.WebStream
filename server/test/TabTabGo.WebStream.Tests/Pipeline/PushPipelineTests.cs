@@ -45,12 +45,12 @@ public class PushPipelineTests
     }
 
     [Fact]
-    public async Task PushPipeline_FirstExceptionStops()
+    public async Task PushPipeline_OriginStepFails_NoDelivery()
     {
         var journal = new Journal();
         var failing = new RecordingPushEvent("failing", journal) { Failure = new InvalidOperationException("origin failed") };
         var later = new RecordingPushEvent("later", journal);
-        var pipeline = new PushPipeline([failing, later]);
+        var pipeline = new PushPipeline([failing], [later]);
 
         var failure = await Assert.ThrowsAsync<InvalidOperationException>(
             () => pipeline.PushToUserAsync(User, new WebStreamMessage("e", null)));
@@ -65,7 +65,7 @@ public class PushPipelineTests
     {
         var first = new RecordingPushEvent("first");
         var second = new RecordingPushEvent("second");
-        var pipeline = new PushPipeline([first, second]);
+        var pipeline = new PushPipeline([], [first, second]);
         using var source = new CancellationTokenSource();
 
         await pipeline.PushAsync("c1", new WebStreamMessage("e", null), source.Token);
@@ -95,7 +95,7 @@ public class PushPipelineTests
     }
 
     [Fact]
-    public async Task LocalPushPipeline_FirstExceptionStops()
+    public async Task LocalPushPipeline_TargetFails_OtherTargetsStillRun()
     {
         var failing = new RecordingPushEvent("failing") { Failure = new InvalidOperationException("target failed") };
         var later = new RecordingPushEvent("later");
@@ -103,7 +103,7 @@ public class PushPipelineTests
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => local.PushAsync("c1", new WebStreamMessage("e", null)));
 
-        Assert.Empty(later.Calls);
+        Assert.Single(later.Calls);
     }
 
     [Fact]
@@ -248,7 +248,7 @@ public class PushPipelineTests
     {
         var first = new RecordingPushEvent("first");
         var second = new RecordingPushEvent("second");
-        var pipeline = new PushPipeline([first, second]);
+        var pipeline = new PushPipeline([], [first, second]);
         var enumerations = 0;
 
         IEnumerable<string> Ids()
@@ -261,5 +261,82 @@ public class PushPipelineTests
         await pipeline.PushAsync(Ids(), new WebStreamMessage("e", null));
 
         Assert.Equal(1, enumerations);
+    }
+
+    [Fact]
+    public async Task PushPipeline_TargetFails_OtherTargetsStillRun()
+    {
+        var failing = new RecordingPushEvent("failing") { Failure = new InvalidOperationException("target failed") };
+        var later = new RecordingPushEvent("later");
+        var pipeline = new PushPipeline([], [failing, later]);
+
+        var failure = await Assert.ThrowsAsync<InvalidOperationException>(() => pipeline.PushToUserAsync(User, new WebStreamMessage("e", null)));
+
+        Assert.Equal("target failed", failure.Message);
+        Assert.Single(later.Calls);
+    }
+
+    [Fact]
+    public async Task PushPipeline_TwoTargetsFail_AggregateException()
+    {
+        var first = new RecordingPushEvent("first") { Failure = new InvalidOperationException("one") };
+        var second = new RecordingPushEvent("second") { Failure = new ArgumentException("two") };
+        var pipeline = new PushPipeline([], [first, second]);
+
+        var failure = await Assert.ThrowsAsync<AggregateException>(() => pipeline.PushAsync("c1", new WebStreamMessage("e", null)));
+
+        Assert.Equal(2, failure.InnerExceptions.Count);
+        Assert.IsType<InvalidOperationException>(failure.InnerExceptions[0]);
+        Assert.IsType<ArgumentException>(failure.InnerExceptions[1]);
+    }
+
+    [Fact]
+    public async Task LocalPushPipeline_TwoTargetsFail_AggregateException()
+    {
+        var first = new RecordingPushEvent("first") { Failure = new InvalidOperationException("one") };
+        var second = new RecordingPushEvent("second") { Failure = new ArgumentException("two") };
+        var local = new LocalPushPipeline([first, second]);
+
+        var failure = await Assert.ThrowsAsync<AggregateException>(() => local.PushToUserAsync(User, new WebStreamMessage("e", null)));
+
+        Assert.Equal(["one", "two"], failure.InnerExceptions.Select(e => e.Message.Split(' ')[0]));
+    }
+
+    [Fact]
+    public async Task PushPipeline_TargetCancelled_RethrowsWithoutRunningRest()
+    {
+        using var source = new CancellationTokenSource();
+        source.Cancel();
+        var cancelled = new RecordingPushEvent("cancelled") { Failure = new OperationCanceledException(source.Token) };
+        var later = new RecordingPushEvent("later");
+        var pipeline = new PushPipeline([], [cancelled, later]);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => pipeline.PushAsync("c1", new WebStreamMessage("e", null), source.Token));
+
+        Assert.Empty(later.Calls);
+    }
+
+    [Fact]
+    public async Task PushPipeline_OriginFailureAndTargetFailure_CountFailureOncePerPush()
+    {
+        var failing = new RecordingPushEvent { Failure = new InvalidOperationException("x") };
+        var other = new RecordingPushEvent { Failure = new InvalidOperationException("y") };
+        var pipeline = new PushPipeline([], [failing, other]);
+        var counted = new List<string>();
+        using var listener = new System.Diagnostics.Metrics.MeterListener();
+        listener.InstrumentPublished = (instrument, l) =>
+        {
+            if (instrument.Name == "webstream.push.count")
+            {
+                l.EnableMeasurementEvents(instrument);
+            }
+        };
+        listener.SetMeasurementEventCallback<long>((_, value, tags, _) => counted.Add($"{tags.ToArray().Single().Value}:{value}"));
+        listener.Start();
+
+        await Assert.ThrowsAsync<AggregateException>(() => pipeline.PushAsync("c1", new WebStreamMessage("e", null)));
+
+        Assert.Equal(["failure:1"], counted);
     }
 }
