@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- https://learn.microsoft.com/en-us/dotnet/fundamentals/package-validation/diagnostic-ids -->
 <Suppressions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <!-- WV8-2: INotificationServices signature as on master (bce3466) vs 0.1.4; the 0.1.4-alpha01 shape is the one Lisa uses -->
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:TabTabGo.WebStream.Notification.Services.INotificationServices`1.GetUserNotifications(TabTabGo.WebStream.Model.UserIdData,TabTabGo.WebStream.Notification.Module.UserNotificationFilter,TabTabGo.Core.ViewModels.PagingOptionRequest,System.Threading.CancellationToken)</Target>
@@ -16,6 +17,7 @@
     <Right>lib/net8.0/TabTabGo.WebStream.Notification.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
+  <!-- WV8-2: INotificationServices signature as on master (bce3466) vs 0.1.4; the 0.1.4-alpha01 shape is the one Lisa uses -->
   <Suppression>
     <DiagnosticId>CP0006</DiagnosticId>
     <Target>M:TabTabGo.WebStream.Notification.Services.INotificationServices`1.GetUserNotifications(`0,TabTabGo.WebStream.Notification.Module.UserNotificationFilter,TabTabGo.Core.ViewModels.PagingOptionRequest,System.Threading.CancellationToken)</Target>
