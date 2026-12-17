@@ -6,7 +6,8 @@ namespace TabTabGo.WebStream.Model
     public class WebStreamMessage : ICloneable
     {
 
-        public Guid Id { set; get; }
+        /// <summary>The message id: the storage key and the de-duplication key. Set at creation only.</summary>
+        public Guid Id { get; init; }
         public WebStreamMessage(string eventName, object? data) : this(Guid.NewGuid(), eventName, data)
         {
         }

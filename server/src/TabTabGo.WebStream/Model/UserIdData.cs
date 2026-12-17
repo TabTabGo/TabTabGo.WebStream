@@ -1,13 +1,42 @@
-﻿namespace TabTabGo.WebStream.Model
+﻿using System;
+
+namespace TabTabGo.WebStream.Model
 {
-    public class UserIdData
+    /// <summary>
+    /// The identity a message is addressed to: a user inside a tenant. Two values are equal when both ids are equal
+    /// (ordinal, case-sensitive). A missing tenant is the empty string, on the write path and on the read path alike.
+    /// </summary>
+    public class UserIdData : IEquatable<UserIdData>
     {
-        public string TenantId { get; set; } = string.Empty;
+        private string _tenantId = string.Empty;
+
+        /// <summary>The tenant of the user; never <c>null</c>, a missing tenant is <see cref="string.Empty"/>.</summary>
+        public string TenantId
+        {
+            get => _tenantId;
+            set => _tenantId = value ?? string.Empty;
+        }
+
         public string UserId { get; set; } = string.Empty;
 
         public static UserIdData From(string userId, string tenantId)
         {
             return new UserIdData { TenantId = tenantId, UserId = userId };
         }
+
+        /// <inheritdoc />
+        public bool Equals(UserIdData? other) =>
+            other is not null
+            && string.Equals(UserId, other.UserId, StringComparison.Ordinal)
+            && string.Equals(TenantId, other.TenantId, StringComparison.Ordinal);
+
+        /// <inheritdoc />
+        public override bool Equals(object? obj) => Equals(obj as UserIdData);
+
+        /// <inheritdoc />
+        public override int GetHashCode() => HashCode.Combine(UserId, TenantId);
+
+        /// <inheritdoc />
+        public override string ToString() => $"{TenantId}/{UserId}";
     }
 }
