@@ -205,8 +205,11 @@ public sealed class ConsumerTests : IAsyncDisposable
         await started.WaitAsync(TimeSpan.FromSeconds(5)); // start does not wait for the broker
         await Eventually(() => _transport.OpenAttempts == 1);
 
-        _clock.Advance(TimeSpan.FromSeconds(2)); // past the first backoff
-        await Eventually(() => _transport.Receiver is not null);
+        await Eventually(() =>
+        {
+            _clock.Advance(TimeSpan.FromSeconds(2)); // past the backoff, whenever its timer was started
+            return _transport.Receiver is not null;
+        });
 
         Assert.True(_transport.OpenAttempts >= 2);
     }
