@@ -101,6 +101,32 @@ public class PagerTests
     }
 
     [Theory]
+    [InlineData(int.MaxValue, 100)]
+    [InlineData(21_474_838, 100)] // (page - 1) * size just above int.MaxValue
+    public async Task Pager_PageBeyondRange_ThrowsArgumentOutOfRange(int pageNumber, int pageSize)
+    {
+        using var database = Seeded();
+        using var context = database.CreateContext();
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
+            () => Pager.PageAsync(context.Set<WebStreamStorageMessage>(), NoCriteria, "EventName", false, pageSize, pageNumber, CancellationToken.None));
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => Pager.Page(context.Set<WebStreamStorageMessage>(), NoCriteria, "EventName", false, pageSize, pageNumber));
+    }
+
+    [Fact]
+    public async Task Pager_LastValidPage_StillWorks()
+    {
+        using var database = Seeded();
+        using var context = database.CreateContext();
+
+        var page = await Pager.PageAsync(context.Set<WebStreamStorageMessage>(), NoCriteria, "EventName", false, 100, 21_474_837, CancellationToken.None);
+
+        Assert.Empty(page.Items);
+        Assert.Equal(7, page.TotalItems);
+    }
+
+    [Theory]
     [InlineData(0, 1)]
     [InlineData(3, 0)]
     public async Task Pager_InvalidPaging_Throws(int pageSize, int pageNumber)
