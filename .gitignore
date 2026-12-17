@@ -403,3 +403,6 @@ FodyWeavers.xsd
 coverage/
 out/
 artifacts/
+
+# the sample's local database
+webstream-sample.db*

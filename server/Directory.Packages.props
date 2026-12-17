@@ -26,10 +26,6 @@
 
   <ItemGroup Label="Transitional (each removed by its slice)">
     <PackageVersion Include="AMQPNetLite.Core" Version="2.5.5" />
-    <PackageVersion Include="Pomelo.EntityFrameworkCore.MySql" Version="8.0.3" />     <!-- sample, until A9 -->
-    <PackageVersion Include="Swashbuckle.AspNetCore" Version="6.9.0" />               <!-- sample, until A9 -->
-    <PackageVersion Include="MySqlConnector" Version="2.6.2" />                        <!-- sample only: Pomelo 8.0.3 brings 2.3.5 (GHSA-473q-m89c-ghf8); removed with Pomelo in A9 -->
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="8.0.34" /> <!-- sample, until A9 -->
   </ItemGroup>
 
   <ItemGroup Label="Tests">

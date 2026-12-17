@@ -13,7 +13,7 @@ namespace TabTabGo.WebStream.Services.UserConnectionsServices
     /// Combines several <see cref="IUserConnections"/> sources: connection ids and users are the distinct (ordinal) union
     /// across the sources, in registration order; the user of a connection is the first non-null answer.
     /// </summary>
-    public class UserConnections : IUserConnections
+    internal class UserConnections : IUserConnections
     {
         private readonly List<IUserConnections> _userConnections;
 

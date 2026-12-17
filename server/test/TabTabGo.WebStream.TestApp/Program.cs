@@ -1,94 +1,57 @@
-using Microsoft.AspNetCore.SignalR;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.OpenApi.Models;
-using TabTabGo.Core.Data;
-using TabTabGo.WebStream.Extensions;
+using TabTabGo.Core.Services;
+using TabTabGo.WebStream.Model;
 using TabTabGo.WebStream.Notification.API.APIs;
-using TabTabGo.WebStream.Notification.EFCore;
-using TabTabGo.WebStream.Services.EventHandlersServices;
+using TabTabGo.WebStream.Notification.Services;
 using TabTabGo.WebStream.SignalR.Hub;
 using TabTabGo.WebStream.TestApp;
-using TabTabGo.WebStream.Services.Contract;
+
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddEndpointsApiExplorer();
-
-builder.Services.AddSwaggerGen(c =>
+if (!builder.Environment.IsDevelopment())
 {
-    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
-    {
-        Description = "JWT Authorization header using the Bearer scheme.",
-        Name = "Authorization",
-        In = ParameterLocation.Header,
-        Type = SecuritySchemeType.Http,
-        Scheme = "bearer"
-    });
-    c.AddSecurityRequirement(new OpenApiSecurityRequirement
-    {
-        {
-            new OpenApiSecurityScheme
-            {
-                Reference = new OpenApiReference
-                {
-                    Type = ReferenceType.SecurityScheme,
-                    Id = "Bearer"
-                }
-            },
-            Array.Empty<string>()
-        }
-    });
-});
-builder.Services.AddControllers();
+    throw new InvalidOperationException("The sample trusts its caller; run it in Development only.");
+}
 
-/*
- * please setup the UnitOfWork of TabTabGo.Core Here
-*/
-// The connection string comes from configuration (user-secrets or environment), never from source.
-var connectionString = builder.Configuration.GetConnectionString("WebStream")
-    ?? throw new InvalidOperationException("Set ConnectionStrings:WebStream (dotnet user-secrets).");
-builder.Services.AddDbContext<DbContext, NotificationDbContext>(s => s.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
-builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
-builder.Services.AddSignalR(s => s.EnableDetailedErrors = true);
+// The sample's own throw-away database. Secrets (a broker password, a real connection string) belong in user-secrets or the
+// environment, never in a file of this project.
+builder.Services.AddDbContext<SampleDbContext>(options =>
+    options.UseSqlite(builder.Configuration.GetConnectionString("Sample") ?? "Data Source=webstream-sample.db"));
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddAuthentication(SampleAuthenticationHandler.Scheme)
+    .AddScheme<AuthenticationSchemeOptions, SampleAuthenticationHandler>(SampleAuthenticationHandler.Scheme, _ => { });
+builder.Services.AddAuthorization();
+builder.Services.AddScoped<ISecurityService<Guid, Guid>, SampleSecurityService>();
 
+// One call per package; each adds its own part and the builder keeps them together.
+var webStream = builder.Services.AddWebStream(builder.Configuration.GetSection("WebStream"));
+webStream.AddSignalR<Guid, Guid>();
+webStream.AddMessageStorage().UseEntityFrameworkCore<SampleDbContext>();
+webStream.AddNotifications().UseEntityFrameworkCore<SampleDbContext>();
 
-
-
-builder.Services.AddWebStream(builder =>
-{
-    builder.RegisteEventHandler<NullReceiveEvent>();
-    builder.SetupEventHandlers(eventHandler =>
-    {
-        eventHandler.UseAllPassedHandlers(complex => // use all handlers pass the conditions
-        {
-            complex.AddEventHandler(s => s.EventName.StartsWith("event1"), (s) => s.UseFirstPassHandler(x => // use first event handler pass the condition
-            {
-                x.AddEventHandler("event1_sub1", x1 => x1.IgnoreAllEvents())
-                .AddEventHandler("event1_sub2", x1 => x1.IgnoreAllEvents());
-            }
-            ))
-            .AddEventHandler(s => s.EventName.StartsWith("event2"), s => s.UseEventHandlers((s) =>//use all events handlers
-            {
-                s.AddEventHandler(x => x.IgnoreAllEvents())
-                .AddEventHandler((x) => x.UseEventHandler<NullReceiveEvent>()) // add handler implemented by library client 
-                .AddEventHandler(x => x.IgnoreAllEvents());
-            }));
-
-        })
-        .LogAllRecevedMessages();
-    });
-});
-
-builder.Services.AddWebStream().AddSignalR<Guid, Guid>(); // sample is rewritten in A9
+// With a broker: set WebStream:Amqp (host, addresses; the password through user-secrets) and add
+// webStream.AddAmqpRedirect();
 
 var app = builder.Build();
-app.UseSwagger();
-app.UseSwaggerUI();
-app.UseHttpsRedirection();
-app.MapGroup("tabtabgo").MapNotificationsEndPoints<Guid, Guid>();
-app.MapWebStreamHub<Guid, Guid>("/WebStreamHub"); 
-//test broadcast api
-app.MapPost("broadcast", async (string message, IHubContext<WebStreamHub<Guid, Guid>> hubContext) =>
+using (var scope = app.Services.CreateScope())
 {
-    await hubContext.Clients.All.SendAsync(message);
-    return Results.NoContent;
-});
+    // The sample creates its own local file; a real host generates a migration for the tables instead.
+    scope.ServiceProvider.GetRequiredService<SampleDbContext>().Database.EnsureCreated();
+}
+
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapWebStreamHub<Guid, Guid>("/WebStreamHub");
+app.MapGroup("api/v1").MapNotificationsEndPoints<Guid, Guid>();
+app.MapPost("api/v1/sample/notify", async (
+        string text,
+        ISecurityService<Guid, Guid> security,
+        ISendNotification notifications,
+        CancellationToken cancellationToken) =>
+    {
+        await notifications.SendNotification(
+            UserIdData.From(security.GetUserId()!.Value.ToString(), security.GetTenantId()?.ToString()), new { text }, cancellationToken);
+        return Results.NoContent();
+    })
+    .RequireAuthorization();
 app.Run();

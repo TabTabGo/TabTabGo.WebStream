@@ -9,7 +9,7 @@ using TabTabGo.WebStream.Services.Contract;
 
 namespace TabTabGo.WebStream.Services.ConnectionManagerServices
 {
-    public class ConnectionManager : IConnectionManager
+    internal class ConnectionManager : IConnectionManager
     {
         private readonly List<IConnectionManager> _connectionManagers;
         public ConnectionManager(IEnumerable<IConnectionManager> connectionManagers)

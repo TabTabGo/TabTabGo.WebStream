@@ -7,7 +7,7 @@ using TabTabGo.WebStream.Services.Contract;
 
 namespace TabTabGo.WebStream.Services.PushEventsServices
 {
-    public class CompositePushEvent : IPushEvent
+    internal class CompositePushEvent : IPushEvent
     {
         private readonly List<IPushEvent> _pushEvents;
         public CompositePushEvent(IEnumerable<IPushEvent> pushEvents)
