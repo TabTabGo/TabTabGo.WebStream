@@ -5,9 +5,10 @@ namespace TabTabGo.WebStream.SignalR.Hub;
 
 /// <summary>
 /// Makes <c>IHttpContextAccessor.HttpContext</c> the connect-time request of the connection around connect, every hub
-/// invocation and disconnect, and restores the previous value afterwards. On long polling and server-sent events the accessor
+/// invocation and disconnect, and clears it afterwards. On long polling and server-sent events the accessor
 /// has no request inside hub calls, so a host <c>ISecurityService</c> that reads it would see no user and the connection would
-/// be aborted. Does nothing when the host registered no accessor.
+/// be aborted. It sets the accessor only when it holds no request: on WebSockets it already holds the connect request, and
+/// replacing it would null the previous holder of the flow. Does nothing when the host registered no accessor.
 /// </summary>
 internal sealed class HttpContextHubFilter(IServiceProvider serviceProvider) : IHubFilter
 {
@@ -39,19 +40,18 @@ internal sealed class HttpContextHubFilter(IServiceProvider serviceProvider) : I
     {
         var accessor = serviceProvider.GetService(typeof(IHttpContextAccessor)) as IHttpContextAccessor;
         var connectRequest = context.GetHttpContext();
-        if (accessor is null || connectRequest is null)
+        if (accessor is null || connectRequest is null || accessor.HttpContext is not null)
         {
             return NoScope.Instance;
         }
 
-        var previous = accessor.HttpContext;
         accessor.HttpContext = connectRequest;
-        return new Restore(accessor, previous);
+        return new Restore(accessor);
     }
 
-    private sealed class Restore(IHttpContextAccessor accessor, HttpContext? previous) : IDisposable
+    private sealed class Restore(IHttpContextAccessor accessor) : IDisposable
     {
-        public void Dispose() => accessor.HttpContext = previous;
+        public void Dispose() => accessor.HttpContext = null;
     }
 
     private sealed class NoScope : IDisposable
