@@ -21,6 +21,22 @@ namespace TabTabGo.WebStream.MessageStorage.EFCore.Repositories
         {
             return Pager.Page(_dbContext.Set<UserWebStreamStorageMessage>(), criteria, orderBy, isDesc, pageSize, pageNumber);
         } 
+        /// <summary>One query: the rows of the message for these user ids, then the tenant is matched in memory.</summary>
+        public async Task<List<UserWebStreamStorageMessage>> GetByMessageAndUsersAsync(Guid messageId, IEnumerable<UserIdData> users, CancellationToken cancellationToken = default)
+        {
+            var wanted = users.ToHashSet();
+            var userIds = wanted.Select(u => u.UserId).Distinct().ToList();
+            if (userIds.Count == 0)
+            {
+                return [];
+            }
+
+            var rows = await _dbContext.Set<UserWebStreamStorageMessage>()
+                .Where(r => r.MessageId == messageId && userIds.Contains(r.UserId))
+                .ToListAsync(cancellationToken);
+            return rows.Where(r => wanted.Contains(UserIdData.From(r.UserId, r.TenantId))).ToList();
+        }
+
         public List<UserWebStreamStorageMessage> GetByUserId(UserIdData userId)
         {
             return _dbContext.Set<UserWebStreamStorageMessage>().Where(s => s.UserId.Equals(userId.UserId) && s.TenantId.Equals(userId.TenantId)).ToList();

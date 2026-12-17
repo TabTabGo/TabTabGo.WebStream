@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Time.Testing;
 using Moq;
-using TabTabGo.Core.Data;
 using TabTabGo.WebStream.MessageStorage.Entites;
 using TabTabGo.WebStream.MessageStorage.Services;
 using TabTabGo.WebStream.Model;
@@ -12,7 +11,7 @@ public class StorageConnectionManagerTests
     private static readonly UserIdData User = UserIdData.From("u1", "t1");
     private static readonly DateTimeOffset Now = new(2026, 12, 17, 10, 30, 0, TimeSpan.Zero);
 
-    private readonly Mock<IUnitOfWork> _unitOfWork = new();
+    private readonly Mock<IMessageStorageUnitOfWork> _unitOfWork = new();
     private readonly Mock<IUserConnectionRepository> _repository = new();
     private readonly FakeTimeProvider _time = new(Now);
 

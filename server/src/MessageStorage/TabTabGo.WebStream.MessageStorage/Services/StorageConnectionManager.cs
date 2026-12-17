@@ -1,13 +1,15 @@
-using TabTabGo.Core.Data;
 using TabTabGo.WebStream.MessageStorage.Entites;
 using TabTabGo.WebStream.Model;
 using TabTabGo.WebStream.Services.Contract;
 
 namespace TabTabGo.WebStream.MessageStorage.Services
 {
-    /// <summary>Stores the connections of the users: a row on register, the reconnect time on re-register, a delete on unregister.</summary>
+    /// <summary>
+    /// Stores the connections of the users: a row on register, a fresh <c>UpdatedDate</c> and the reconnect time on
+    /// re-register (so a live connection is never older than a purge cut-off), a delete on unregister.
+    /// </summary>
     internal sealed class StorageConnectionManager(
-        IUnitOfWork unitOfWork,
+        IMessageStorageUnitOfWork unitOfWork,
         IUserConnectionRepository userConnectionRepository,
         TimeProvider timeProvider) : IConnectionManager
     {
@@ -31,7 +33,7 @@ namespace TabTabGo.WebStream.MessageStorage.Services
 
         public async Task UnRegisterConnectionAsync(string connectionId, UserIdData userId, IDictionary<string, object>? parameters = null, CancellationToken cancellationToken = default)
         {
-            userConnectionRepository.Delete(filter: Row(connectionId, userId));
+            await userConnectionRepository.DeleteByConnectionIdAsync(connectionId, userId, cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
         }
 
@@ -40,7 +42,7 @@ namespace TabTabGo.WebStream.MessageStorage.Services
             var userConnection = userConnectionRepository.FirstOrDefault(filter: Row(connectionId, userId));
             if (userConnection != null)
             {
-                userConnection.ReConnectedDate = timeProvider.GetUtcNow();
+                Stamp(userConnection, userId);
                 userConnectionRepository.Update(userConnection);
                 unitOfWork.SaveChanges();
             }
@@ -51,10 +53,18 @@ namespace TabTabGo.WebStream.MessageStorage.Services
             var userConnection = await userConnectionRepository.FirstOrDefaultAsync(filter: Row(connectionId, userId), cancellationToken: cancellationToken);
             if (userConnection != null)
             {
-                userConnection.ReConnectedDate = timeProvider.GetUtcNow();
+                Stamp(userConnection, userId);
                 await userConnectionRepository.UpdateAsync(userConnection, cancellationToken);
                 await unitOfWork.SaveChangesAsync(cancellationToken);
             }
+        }
+
+        private void Stamp(UserConnection userConnection, UserIdData userId)
+        {
+            var now = timeProvider.GetUtcNow();
+            userConnection.ReConnectedDate = now;
+            userConnection.UpdatedDate = now;
+            userConnection.UpdatedBy = userId.UserId;
         }
 
         private UserConnection NewRow(string connectionId, UserIdData userId, IDictionary<string, object>? parameters) =>

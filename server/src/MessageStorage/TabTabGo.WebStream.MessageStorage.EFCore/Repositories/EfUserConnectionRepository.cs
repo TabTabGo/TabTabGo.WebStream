@@ -33,6 +33,19 @@ namespace TabTabGo.WebStream.MessageStorage.EFCore.Repositories
                 : _dbContext.Set<UserConnection>().Where(s => ids.Contains(s.ConnectionId)).ToListAsync(cancellationToken);
         }
 
+        /// <summary>Deletes in the database, in one statement.</summary>
+        public Task DeleteByConnectionIdAsync(string connectionId, UserIdData userId, CancellationToken cancellationToken = default) =>
+            _dbContext.Set<UserConnection>()
+                .Where(c => c.ConnectionId == connectionId && c.UserId == userId.UserId && c.TenantId == userId.TenantId)
+                .ExecuteDeleteAsync(cancellationToken);
+
+        /// <summary>Deletes in the database, in one statement, including disabled rows; returns the count.</summary>
+        public Task<int> DeleteUpdatedBeforeAsync(DateTimeOffset updatedBefore, CancellationToken cancellationToken = default) =>
+            _dbContext.Set<UserConnection>()
+                .IgnoreQueryFilters()
+                .Where(c => c.UpdatedDate < updatedBefore)
+                .ExecuteDeleteAsync(cancellationToken);
+
         public List<UserConnection> GetByUserId(UserIdData userId)
         {
             return _dbContext.Set<UserConnection>().Where(s => s.UserId.Equals(userId.UserId) && s.TenantId.Equals(userId.TenantId)).ToList();

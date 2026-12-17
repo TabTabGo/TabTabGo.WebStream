@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using TabTabGo.WebStream.MessageStorage;
+using TabTabGo.WebStream.MessageStorage.Entites;
 using TabTabGo.WebStream.MessageStorage.EFCore.Internal;
 using TabTabGo.WebStream.MessageStorage.EFCore.Repositories;
 using TabTabGo.WebStream.MessageStorage.Repository;
@@ -33,16 +34,34 @@ public static class MessageStorageEfCoreExtensions
         return builder.WebStream;
     }
 
-    /// <summary>Fails at host start, naming the context, when <typeparamref name="TContext"/> is not registered.</summary>
-    private sealed class EfCoreMessageStorageValidator<TContext>(IServiceProviderIsService isService)
+    /// <summary>
+    /// Fails at host start, naming the fix, when <typeparamref name="TContext"/> is not registered or its model lacks the
+    /// entities storage writes: <c>UserConnection</c> always, the two message entities when messages are persisted.
+    /// </summary>
+    private sealed class EfCoreMessageStorageValidator<TContext>(IServiceProvider provider, IServiceProviderIsService isService)
         : IValidateOptions<MessageStorageOptions>
         where TContext : DbContext
     {
-        public ValidateOptionsResult Validate(string? name, MessageStorageOptions options) =>
-            isService.IsService(typeof(TContext))
-                ? ValidateOptionsResult.Success
-                : ValidateOptionsResult.Fail(
+        public ValidateOptionsResult Validate(string? name, MessageStorageOptions options)
+        {
+            if (!isService.IsService(typeof(TContext)))
+            {
+                return ValidateOptionsResult.Fail(
                     $"UseEntityFrameworkCore<{typeof(TContext).Name}>() needs {typeof(TContext).FullName} in the service collection: "
                     + $"call services.AddDbContext<{typeof(TContext).Name}>(...).");
+            }
+
+            using var scope = provider.CreateScope();
+            var model = scope.ServiceProvider.GetRequiredService<TContext>().Model;
+            var required = options.PersistMessages
+                ? new[] { typeof(UserConnection), typeof(WebStreamStorageMessage), typeof(UserWebStreamStorageMessage) }
+                : [typeof(UserConnection)];
+            var missing = required.Where(type => model.FindEntityType(type) is null).Select(type => type.Name).ToList();
+            return missing.Count == 0
+                ? ValidateOptionsResult.Success
+                : ValidateOptionsResult.Fail(
+                    $"{typeof(TContext).FullName} does not map {string.Join(", ", missing)}: call modelBuilder.ApplyWebStreamMessageStorage() "
+                    + "in OnModelCreating.");
+        }
     }
 }

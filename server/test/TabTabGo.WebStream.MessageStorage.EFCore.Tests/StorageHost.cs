@@ -21,7 +21,6 @@ public sealed class StorageHost : IDisposable
     {
         var services = new ServiceCollection();
         services.AddDbContext<TestWebStreamDbContext>(o => o.UseSqlite(_database.Connection));
-        services.AddScoped<IUnitOfWork>(sp => new TestUnitOfWork(sp.GetRequiredService<TestWebStreamDbContext>()));
         before?.Invoke(services, _database);
         services.AddWebStream()
             .AddPushEvent<Delivery>()

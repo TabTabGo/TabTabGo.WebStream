@@ -1,27 +1,21 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using TabTabGo.Core.Data;
 using TabTabGo.WebStream.MessageStorage.Repository;
 using TabTabGo.WebStream.MessageStorage.Services;
 
 namespace TabTabGo.WebStream.MessageStorage.DependencyInjection;
 
-/// <summary>Checks at host start that a store was chosen and that the unit of work exists; names the missing call.</summary>
+/// <summary>Checks at host start that a store was chosen (and with it the save boundary); names the missing call.</summary>
 internal sealed class MessageStorageOptionsValidator(IServiceProviderIsService isService) : IValidateOptions<MessageStorageOptions>
 {
     public ValidateOptionsResult Validate(string? name, MessageStorageOptions options)
     {
         var failures = new List<string>();
-        if (!isService.IsService(typeof(IUnitOfWork)))
-        {
-            failures.Add("Message storage needs an IUnitOfWork (TabTabGo.Data.EF): register it before the host starts.");
-        }
-
-        if (!isService.IsService(typeof(IUserConnectionRepository)))
+        if (!isService.IsService(typeof(IUserConnectionRepository)) || !isService.IsService(typeof(IMessageStorageUnitOfWork)))
         {
             failures.Add(
                 "Message storage has no store. Call UseEntityFrameworkCore<TContext>() on the builder returned by "
-                + "AddMessageStorage(), or register an IUserConnectionRepository.");
+                + "AddMessageStorage(), or register an IUserConnectionRepository and an IMessageStorageUnitOfWork.");
         }
 
         if (options.PersistMessages)

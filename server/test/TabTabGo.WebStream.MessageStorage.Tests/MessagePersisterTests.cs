@@ -2,7 +2,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
-using TabTabGo.Core.Data;
 using TabTabGo.WebStream.MessageStorage.Entites;
 using TabTabGo.WebStream.MessageStorage.Repository;
 using TabTabGo.WebStream.MessageStorage.Services;
@@ -20,7 +19,7 @@ public class MessagePersisterTests
     private readonly Mock<IUserConnections> _connections = new();
     private readonly Mock<IMessageRepository> _messages = new();
     private readonly Mock<IUserStreamStorageMessageRepository> _recipients = new();
-    private readonly Mock<IUnitOfWork> _unitOfWork = new();
+    private readonly Mock<IMessageStorageUnitOfWork> _unitOfWork = new();
     private readonly List<UserWebStreamStorageMessage> _insertedRecipients = [];
     private readonly List<WebStreamStorageMessage> _insertedMessages = [];
 
@@ -29,6 +28,8 @@ public class MessagePersisterTests
         _recipients.Setup(r => r.InsertAsync(It.IsAny<UserWebStreamStorageMessage>(), It.IsAny<CancellationToken>()))
             .Callback<UserWebStreamStorageMessage, CancellationToken>((u, _) => _insertedRecipients.Add(u))
             .ReturnsAsync((UserWebStreamStorageMessage u, CancellationToken _) => u);
+        _recipients.Setup(r => r.GetByMessageAndUsersAsync(It.IsAny<Guid>(), It.IsAny<IEnumerable<UserIdData>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
         _messages.Setup(m => m.InsertIfMissingAsync(It.IsAny<WebStreamStorageMessage>(), It.IsAny<CancellationToken>()))
             .Callback<WebStreamStorageMessage, CancellationToken>((m, _) => _insertedMessages.Add(m))
             .Returns(Task.CompletedTask);
@@ -36,15 +37,13 @@ public class MessagePersisterTests
 
     private MessagePersister Persister(bool persist)
     {
-        var services = new ServiceCollection();
-        services.AddSingleton(_connections.Object);
-        services.AddSingleton(_messages.Object);
-        services.AddSingleton(_recipients.Object);
-        services.AddSingleton(_unitOfWork.Object);
         return new MessagePersister(
             Options.Create(new MessageStorageOptions { PersistMessages = persist }),
-            services.BuildServiceProvider(),
-            new FakeTimeProvider(Now));
+            _connections.Object,
+            _unitOfWork.Object,
+            new FakeTimeProvider(Now),
+            _messages.Object,
+            _recipients.Object);
     }
 
     [Fact]
@@ -52,7 +51,8 @@ public class MessagePersisterTests
     {
         var persister = new MessagePersister(
             Options.Create(new MessageStorageOptions()),
-            new ServiceCollection().BuildServiceProvider(),
+            _connections.Object,
+            _unitOfWork.Object,
             TimeProvider.System);
         var message = new WebStreamMessage("e", 1);
 
@@ -63,7 +63,7 @@ public class MessagePersisterTests
     }
 
     [Fact]
-    public async Task Persister_PushToUsers_StoresTheMessageOnceAndEachRecipientOnce()
+    public async Task Save_DuplicateRecipients_OneRowEach()
     {
         var message = new WebStreamMessage("invoice.paid", "body");
         using var source = new CancellationTokenSource();
@@ -137,6 +137,31 @@ public class MessagePersisterTests
 
         Assert.Equal(["PushAsync"], target.Calls);
         Assert.Equal("alice", Assert.Single(_insertedRecipients).UserId);
+    }
+
+    [Fact]
+    public async Task Persister_ExistingRecipients_AreNotInsertedAgain()
+    {
+        var message = new WebStreamMessage("e", 1);
+        _recipients.Setup(r => r.GetByMessageAndUsersAsync(message.Id, It.IsAny<IEnumerable<UserIdData>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new UserWebStreamStorageMessage { MessageId = message.Id, UserId = "alice", TenantId = "t1" }]);
+
+        await Persister(true).PushToUserAsync([Alice, Bob], message);
+
+        Assert.Equal("bob", Assert.Single(_insertedRecipients).UserId);
+        _recipients.Verify(r => r.GetByMessageAndUsersAsync(message.Id, It.IsAny<IEnumerable<UserIdData>>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Persister_PersistingWithoutRepositories_Fails()
+    {
+        var persister = new MessagePersister(
+            Options.Create(new MessageStorageOptions { PersistMessages = true }), _connections.Object, _unitOfWork.Object, TimeProvider.System);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => persister.PushToUserAsync(Alice, new WebStreamMessage("e", 1)));
+        var withMessagesOnly = new MessagePersister(
+            Options.Create(new MessageStorageOptions { PersistMessages = true }), _connections.Object, _unitOfWork.Object, TimeProvider.System, _messages.Object);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => withMessagesOnly.PushToUserAsync(Alice, new WebStreamMessage("e", 1)));
     }
 
     private sealed class RecordingTarget : IPushEvent

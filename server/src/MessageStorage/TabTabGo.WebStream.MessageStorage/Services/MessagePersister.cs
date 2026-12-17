@@ -1,6 +1,4 @@
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using TabTabGo.Core.Data;
 using TabTabGo.WebStream.MessageStorage.Entites;
 using TabTabGo.WebStream.MessageStorage.Repository;
 using TabTabGo.WebStream.Model;
@@ -11,12 +9,17 @@ namespace TabTabGo.WebStream.MessageStorage.Services;
 /// <summary>
 /// Origin step that stores a pushed message and its recipients before the delivery targets run, so a client never receives
 /// a message that was not saved. It never delivers. Does nothing unless <see cref="MessageStorageOptions.PersistMessages"/>
-/// is set; the stores are resolved only then, so a host that only stores connections needs no message repositories.
+/// is set. One recipient row exists per (message, tenant, user): pushing the same message to the same user again adds none.
+/// The message repositories are optional parameters because a host that only stores connections registers none; the startup
+/// validator guarantees them when <c>PersistMessages</c> is set.
 /// </summary>
 internal sealed class MessagePersister(
     IOptions<MessageStorageOptions> options,
-    IServiceProvider serviceProvider,
-    TimeProvider timeProvider) : IPushEvent
+    IUserConnections userConnections,
+    IMessageStorageUnitOfWork unitOfWork,
+    TimeProvider timeProvider,
+    IMessageRepository? messages = null,
+    IUserStreamStorageMessageRepository? recipients = null) : IPushEvent
 {
     public async Task PushAsync(IEnumerable<string> connectionIds, WebStreamMessage message, CancellationToken cancellationToken = default)
     {
@@ -25,8 +28,7 @@ internal sealed class MessagePersister(
             return;
         }
 
-        var users = await serviceProvider.GetRequiredService<IUserConnections>()
-            .GetUsersIdsByConnectionIdsAsync(connectionIds, cancellationToken);
+        var users = await userConnections.GetUsersIdsByConnectionIdsAsync(connectionIds, cancellationToken);
         await Save(users, message, cancellationToken);
     }
 
@@ -37,8 +39,7 @@ internal sealed class MessagePersister(
             return;
         }
 
-        var user = await serviceProvider.GetRequiredService<IUserConnections>()
-            .GetUserIdByConnectionIdAsync(connectionId, cancellationToken);
+        var user = await userConnections.GetUserIdByConnectionIdAsync(connectionId, cancellationToken);
         if (user is not null)
         {
             await Save([user], message, cancellationToken);
@@ -53,17 +54,17 @@ internal sealed class MessagePersister(
 
     private async Task Save(IEnumerable<UserIdData> userIds, WebStreamMessage message, CancellationToken cancellationToken)
     {
-        var recipients = userIds.Distinct().ToList();
-        if (recipients.Count == 0)
+        var targets = userIds.Distinct().ToList();
+        if (targets.Count == 0)
         {
             return;
         }
 
-        var messages = serviceProvider.GetRequiredService<IMessageRepository>();
-        var users = serviceProvider.GetRequiredService<IUserStreamStorageMessageRepository>();
+        var messageStore = messages ?? throw new InvalidOperationException("PersistMessages is set but no IMessageRepository is registered.");
+        var recipientStore = recipients ?? throw new InvalidOperationException("PersistMessages is set but no IUserStreamStorageMessageRepository is registered.");
         var sentDate = timeProvider.GetUtcNow().UtcDateTime;
 
-        await messages.InsertIfMissingAsync(
+        await messageStore.InsertIfMissingAsync(
             new WebStreamStorageMessage
             {
                 Id = message.Id,
@@ -72,19 +73,24 @@ internal sealed class MessagePersister(
                 MessageDirection = Direction.Out,
             },
             cancellationToken);
-        foreach (var recipient in recipients)
+
+        // the same message id pushed again (a retry, a forward) adds only the recipients it does not have yet
+        var existing = (await recipientStore.GetByMessageAndUsersAsync(message.Id, targets, cancellationToken))
+            .Select(row => UserIdData.From(row.UserId, row.TenantId))
+            .ToHashSet();
+        foreach (var target in targets.Where(target => !existing.Contains(target)))
         {
-            await users.InsertAsync(
+            await recipientStore.InsertAsync(
                 new UserWebStreamStorageMessage
                 {
                     SentDate = sentDate,
                     MessageId = message.Id,
-                    UserId = recipient.UserId,
-                    TenantId = recipient.TenantId,
+                    UserId = target.UserId,
+                    TenantId = target.TenantId,
                 },
                 cancellationToken);
         }
 
-        await serviceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync(cancellationToken);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }

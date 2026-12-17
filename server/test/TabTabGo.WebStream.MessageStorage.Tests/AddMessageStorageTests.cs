@@ -2,7 +2,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Moq;
-using TabTabGo.Core.Data;
 using TabTabGo.WebStream.MessageStorage.Repository;
 using TabTabGo.WebStream.MessageStorage.Services;
 using TabTabGo.WebStream.Services.Contract;
@@ -14,7 +13,7 @@ public class AddMessageStorageTests
 {
     private static IWebStreamBuilder Core(IServiceCollection services, IConfiguration? section = null)
     {
-        services.AddSingleton(Mock.Of<IUnitOfWork>());
+        services.AddSingleton(Mock.Of<IMessageStorageUnitOfWork>());
         var builder = section is null ? services.AddWebStream() : services.AddWebStream(section);
         return builder.AddPushEvent<NoDelivery>();
     }
@@ -86,16 +85,16 @@ public class AddMessageStorageTests
     }
 
     [Fact]
-    public void NoUnitOfWork_FailsAtStart()
+    public void NoSaveBoundary_FailsAtStart()
     {
         var services = new ServiceCollection();
         services.AddWebStream().AddPushEvent<NoDelivery>().AddMessageStorage();
-        services.AddSingleton(Mock.Of<IUserConnectionRepository>());
+        services.AddSingleton(Mock.Of<IUserConnectionRepository>()); // a store without the save boundary
         using var provider = services.BuildServiceProvider();
 
         var failure = Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IStartupValidator>().Validate());
 
-        Assert.Contains("IUnitOfWork", string.Join(' ', failure.Failures));
+        Assert.Contains("IMessageStorageUnitOfWork", string.Join(' ', failure.Failures));
     }
 
     [Fact]
