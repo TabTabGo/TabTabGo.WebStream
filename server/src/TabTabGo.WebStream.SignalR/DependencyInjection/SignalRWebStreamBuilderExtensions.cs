@@ -73,8 +73,19 @@ public static class SignalRWebStreamBuilderExtensions
         ArgumentNullException.ThrowIfNull(endpoints);
         var options = endpoints.ServiceProvider.GetRequiredService<IOptions<WebStreamHubOptions>>().Value;
         var hub = endpoints.MapHub<WebStreamHub<TUserKey, TTenantKey>>(pattern);
-        // TODO: stub for the red tests; authorization follows in the fix commit
-        _ = options;
+        if (options.AllowAnonymous)
+        {
+            hub.AllowAnonymous();
+        }
+        else if (options.AuthorizationPolicy is null)
+        {
+            hub.RequireAuthorization();
+        }
+        else
+        {
+            hub.RequireAuthorization(options.AuthorizationPolicy);
+        }
+
         return hub;
     }
 }

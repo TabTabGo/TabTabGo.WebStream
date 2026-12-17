@@ -82,7 +82,8 @@ public class HubIntegrationTests
             return Task.CompletedTask;
         };
 
-        _ = await Record.ExceptionAsync(() => client.InvokeAsync("ClientEvent", new SignalReceiveEvent { EventName = "chat", Data = new string('x', 4096) }));
+        // SignalR enforces the limit on a message that arrives in pieces, so the payload is larger than one read
+        _ = await Record.ExceptionAsync(() => client.InvokeAsync("ClientEvent", new SignalReceiveEvent { EventName = "chat", Data = new string('x', 1_000_000) }));
 
         await closed.Task.WaitAsync(TimeSpan.FromSeconds(10));
         Assert.Empty(server.Inbound.Received);

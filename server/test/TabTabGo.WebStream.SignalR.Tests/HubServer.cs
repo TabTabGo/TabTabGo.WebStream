@@ -69,7 +69,14 @@ public sealed class HubServer : IAsyncDisposable
             .WithUrl(new Uri(server.BaseAddress, "/hub"), options =>
             {
                 options.HttpMessageHandlerFactory = _ => server.CreateHandler();
-                options.Transports = HttpTransportType.LongPolling;
+                // WebSockets keep the connect request (and its HttpContext) alive, as in production
+                options.Transports = HttpTransportType.WebSockets;
+                options.WebSocketFactory = async (context, cancellationToken) =>
+                {
+                    var socket = server.CreateWebSocketClient();
+                    socket.ConfigureRequest = request => SetUser(request.Headers, user, tenant);
+                    return await socket.ConnectAsync(context.Uri, cancellationToken);
+                };
                 if (user is not null)
                 {
                     options.Headers["X-Test-User"] = user;
@@ -79,6 +86,15 @@ public sealed class HubServer : IAsyncDisposable
             .Build();
         _ = serverTimeoutShort;
         return connection;
+    }
+
+    private static void SetUser(IHeaderDictionary headers, string? user, string? tenant)
+    {
+        if (user is not null)
+        {
+            headers["X-Test-User"] = user;
+            headers["X-Test-Tenant"] = tenant ?? string.Empty;
+        }
     }
 
     public async ValueTask DisposeAsync() => await _app.DisposeAsync();
