@@ -242,4 +242,24 @@ public class PushPipelineTests
 
         Assert.Contains("secret-body", Assert.Single(logger.Collector.GetSnapshot()).Message);
     }
+
+    [Fact]
+    public async Task PushPipeline_EnumeratesTargetsOnce()
+    {
+        var first = new RecordingPushEvent("first");
+        var second = new RecordingPushEvent("second");
+        var pipeline = new PushPipeline([first, second]);
+        var enumerations = 0;
+
+        IEnumerable<string> Ids()
+        {
+            enumerations++;
+            yield return "c1";
+            yield return "c2";
+        }
+
+        await pipeline.PushAsync(Ids(), new WebStreamMessage("e", null));
+
+        Assert.Equal(1, enumerations);
+    }
 }

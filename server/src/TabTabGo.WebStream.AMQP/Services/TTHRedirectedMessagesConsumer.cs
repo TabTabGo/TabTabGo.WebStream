@@ -53,8 +53,8 @@ namespace TabTabGo.WebStream.AMQP.Services
                      if (message != null)
                      {
                          var data = message.Body as byte[];
-                         // justified: the wire contract is a byte[] JSON body and a non-null QueueMessage; ADR 0006 replaces this loop in A7
-                         QueueMessage queueMessage = JsonConvert.DeserializeObject<QueueMessage>(Encoding.UTF8.GetString(data!))!;
+                         // justified: the wire contract is a byte[] JSON body; ADR 0006 replaces this loop in A7
+                         var queueMessage = QueueMessageSerializer.Deserialize(Encoding.UTF8.GetString(data!));
                          using (var scope = _serviceProvider.CreateAsyncScope())
                          {
                              var pushEvent = scope.ServiceProvider.GetRequiredService<IPushEvent>();

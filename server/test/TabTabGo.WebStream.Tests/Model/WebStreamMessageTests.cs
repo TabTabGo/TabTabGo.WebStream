@@ -90,4 +90,22 @@ public class WebStreamMessageTests
         Assert.Equal(message.EventName, clone.EventName);
         Assert.Equal(message.Data, iclone.Data);
     }
+
+    [Fact]
+    public void WebStreamMessage_Deserialise_WithoutId_GetsNewId()
+    {
+        var first = JsonSerializer.Deserialize<WebStreamMessage>("{\"eventName\":\"chat\",\"data\":1}");
+        var second = JsonSerializer.Deserialize<WebStreamMessage>("{\"eventName\":\"chat\",\"data\":1}");
+
+        Assert.NotNull(first);
+        Assert.NotNull(second);
+        Assert.NotEqual(Guid.Empty, first.Id);
+        Assert.NotEqual(first.Id, second.Id);
+    }
+
+    [Fact]
+    public void Ctor_EmptyId_GetsNewId()
+    {
+        Assert.NotEqual(Guid.Empty, new WebStreamMessage(Guid.Empty, "chat", null).Id);
+    }
 }

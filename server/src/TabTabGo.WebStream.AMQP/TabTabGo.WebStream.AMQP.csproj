@@ -15,4 +15,8 @@
     <ProjectReference Include="..\TabTabGo.WebStream\TabTabGo.WebStream.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="TabTabGo.WebStream.AMQP.Tests" />
+  </ItemGroup>
+
 </Project>
