@@ -62,15 +62,14 @@ public sealed class HubServer : IAsyncDisposable
         return new HubServer(app, inbound);
     }
 
-    public HubConnection Connect(string? user = "7", string? tenant = "3", bool serverTimeoutShort = false)
+    public HubConnection Connect(string? user = "7", string? tenant = "3", HttpTransportType transport = HttpTransportType.WebSockets)
     {
         var server = _app.GetTestServer();
         var connection = new HubConnectionBuilder()
             .WithUrl(new Uri(server.BaseAddress, "/hub"), options =>
             {
                 options.HttpMessageHandlerFactory = _ => server.CreateHandler();
-                // WebSockets keep the connect request (and its HttpContext) alive, as in production
-                options.Transports = HttpTransportType.WebSockets;
+                options.Transports = transport;
                 options.WebSocketFactory = async (context, cancellationToken) =>
                 {
                     var socket = server.CreateWebSocketClient();
@@ -84,7 +83,6 @@ public sealed class HubServer : IAsyncDisposable
                 }
             })
             .Build();
-        _ = serverTimeoutShort;
         return connection;
     }
 

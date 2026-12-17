@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
@@ -7,9 +8,16 @@ using TabTabGo.WebStream.SignalR.ReceivedEvent;
 
 namespace TabTabGo.WebStream.SignalR.Tests;
 
-/// <summary>The hub on a TestServer with a real SignalR client (long polling).</summary>
+/// <summary>The hub on a TestServer with a real SignalR client, over every transport a browser may fall back to.</summary>
 public class HubIntegrationTests
 {
+    public static TheoryData<HttpTransportType> Transports => new()
+    {
+        HttpTransportType.WebSockets,
+        HttpTransportType.LongPolling,
+        HttpTransportType.ServerSentEvents,
+    };
+
     private static async Task<T> Eventually<T>(Func<T?> read) where T : class
     {
         for (var i = 0; i < 100; i++)
@@ -25,11 +33,12 @@ public class HubIntegrationTests
         throw new TimeoutException("the expected state did not arrive");
     }
 
-    [Fact]
-    public async Task Hub_Connect_NoToken_401()
+    [Theory]
+    [MemberData(nameof(Transports))]
+    public async Task Hub_Connect_NoToken_401(HttpTransportType transport)
     {
         await using var server = await HubServer.StartAsync();
-        await using var client = server.Connect(user: null);
+        await using var client = server.Connect(user: null, transport: transport);
 
         var failure = await Assert.ThrowsAnyAsync<HttpRequestException>(() => client.StartAsync());
 
@@ -37,11 +46,12 @@ public class HubIntegrationTests
         Assert.Empty(server.Inbound.Connected);
     }
 
-    [Fact]
-    public async Task Hub_Connect_WithToken_ReportsTheUserToTheInboundPort()
+    [Theory]
+    [MemberData(nameof(Transports))]
+    public async Task Hub_Connect_WithToken_ReportsTheUserToTheInboundPort(HttpTransportType transport)
     {
         await using var server = await HubServer.StartAsync();
-        await using var client = server.Connect();
+        await using var client = server.Connect(transport: transport);
 
         await client.StartAsync();
         var connection = await Eventually(() => server.Inbound.Connected.FirstOrDefault());
@@ -54,10 +64,27 @@ public class HubIntegrationTests
     }
 
     [Fact]
-    public async Task ClientEvent_ReachesTheInboundPort_AndRejectionIsAHubException()
+    public async Task OnDisconnected_LongPolling_UnregistersTheConnectUser()
     {
         await using var server = await HubServer.StartAsync();
-        await using var client = server.Connect();
+        await using var client = server.Connect(transport: HttpTransportType.LongPolling);
+        await client.StartAsync();
+        await Eventually(() => server.Inbound.Connected.FirstOrDefault());
+
+        await client.StopAsync();
+
+        var disconnected = await Eventually(() => server.Inbound.Disconnected.FirstOrDefault());
+        // not anonymous: the disconnect resolves the same user as the connect, so the stored row and the gauge are released
+        Assert.Equal(UserIdData.From("7", "3"), disconnected.User);
+        Assert.Equal(client.ConnectionId, disconnected.ConnectionId);
+    }
+
+    [Theory]
+    [MemberData(nameof(Transports))]
+    public async Task ClientEvent_ReachesTheInboundPort_AndRejectionIsAHubException(HttpTransportType transport)
+    {
+        await using var server = await HubServer.StartAsync();
+        await using var client = server.Connect(transport: transport);
         await client.StartAsync();
 
         await client.InvokeAsync("ClientEvent", new SignalReceiveEvent { EventName = "chat", Data = "hi" });
@@ -66,11 +93,12 @@ public class HubIntegrationTests
 
         Assert.Equal(2, server.Inbound.Received.Count);
         Assert.Equal("chat", server.Inbound.Received[0].EventName);
+        Assert.Equal(UserIdData.From("7", "3"), server.Inbound.Received[0].Connection.User);
         Assert.DoesNotContain("chat", failure.Message);
     }
 
     [Fact]
-    public async Task ClientEvent_OverMaxSize_Closed()
+    public async Task MaxReceiveMessageBytes_256_Rejects1000Bytes()
     {
         await using var server = await HubServer.StartAsync(o => o.MaxReceiveMessageBytes = 256);
         await using var client = server.Connect();
@@ -82,18 +110,32 @@ public class HubIntegrationTests
             return Task.CompletedTask;
         };
 
-        // SignalR enforces the limit on a message that arrives in pieces, so the payload is larger than one read
-        _ = await Record.ExceptionAsync(() => client.InvokeAsync("ClientEvent", new SignalReceiveEvent { EventName = "chat", Data = new string('x', 1_000_000) }));
+        _ = await Record.ExceptionAsync(() => client.InvokeAsync("ClientEvent", new SignalReceiveEvent { EventName = "chat", Data = new string('x', 1000) }));
 
         await closed.Task.WaitAsync(TimeSpan.FromSeconds(10));
         Assert.Empty(server.Inbound.Received);
     }
 
     [Fact]
-    public async Task AllowAnonymous_Connects_WithoutUser()
+    public async Task MaxReceiveMessageBytes_100000_Accepts40KB()
+    {
+        // the global SignalR limit is 32 KB: this proves the per-hub value overrides it
+        await using var server = await HubServer.StartAsync(o => o.MaxReceiveMessageBytes = 100_000);
+        await using var client = server.Connect();
+        await client.StartAsync();
+
+        await client.InvokeAsync("ClientEvent", new SignalReceiveEvent { EventName = "chat", Data = new string('x', 40_000) });
+
+        Assert.Single(server.Inbound.Received);
+        Assert.Equal(HubConnectionState.Connected, client.State);
+    }
+
+    [Theory]
+    [MemberData(nameof(Transports))]
+    public async Task AllowAnonymous_Connects_WithoutUser(HttpTransportType transport)
     {
         await using var server = await HubServer.StartAsync(o => o.AllowAnonymous = true);
-        await using var client = server.Connect(user: null);
+        await using var client = server.Connect(user: null, transport: transport);
 
         await client.StartAsync();
         var connection = await Eventually(() => server.Inbound.Connected.FirstOrDefault());
@@ -103,11 +145,12 @@ public class HubIntegrationTests
         await Assert.ThrowsAsync<HubException>(() => client.InvokeAsync("ClientEvent", new SignalReceiveEvent { EventName = "chat" }));
     }
 
-    [Fact]
-    public async Task Push_ToTheConnection_ReachesTheClient_AndHandshakeOnlyWhenAsked()
+    [Theory]
+    [MemberData(nameof(Transports))]
+    public async Task Push_ToTheConnection_ReachesTheClient(HttpTransportType transport)
     {
         await using var server = await HubServer.StartAsync(o => o.SendHandshake = true);
-        await using var client = server.Connect();
+        await using var client = server.Connect(transport: transport);
         var received = new TaskCompletionSource<string>();
         client.On<string>("evt", value => received.TrySetResult(value));
         await client.StartAsync();

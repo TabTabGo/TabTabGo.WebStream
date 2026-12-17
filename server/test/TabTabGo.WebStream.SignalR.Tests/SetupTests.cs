@@ -1,4 +1,9 @@
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Hosting;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -184,5 +189,51 @@ public class SetupTests
     public void MapWebStreamHub_NullEndpoints_Throws()
     {
         Assert.Throws<ArgumentNullException>(() => ((IEndpointRouteBuilder)null!).MapWebStreamHub<int, int>("/hub"));
+    }
+
+    [Fact]
+    public async Task MapWebStreamHub_NoAuthorizationMiddleware_Refuses()
+    {
+        var inbound = new RecordingWebStreamInbound();
+        using var host = await new HostBuilder()
+            .ConfigureWebHost(web => web
+                .UseTestServer()
+                .ConfigureServices(services =>
+                {
+                    services.AddRouting();
+                    services.AddAuthentication("Test").AddScheme<AuthenticationSchemeOptions, DenyAllHandler>("Test", _ => { });
+                    services.AddAuthorization();
+                    services.AddSingleton<IWebStreamInbound>(inbound);
+                    services.AddSingleton(Mock.Of<ISecurityService<int, int>>(s => s.GetUserId() == (int?)7));
+                    services.AddWebStream().AddUserConnections<OneSource>().AddSignalR<int, int>();
+                })
+                // the host forgot app.UseAuthentication() and app.UseAuthorization()
+                .Configure(app =>
+                {
+                    app.UseRouting();
+                    app.UseEndpoints(endpoints => endpoints.MapWebStreamHub<int, int>("/hub"));
+                }))
+            .StartAsync();
+        var server = host.GetTestServer();
+        await using var client = new Microsoft.AspNetCore.SignalR.Client.HubConnectionBuilder()
+            .WithUrl(new Uri(server.BaseAddress, "/hub"), o =>
+            {
+                o.HttpMessageHandlerFactory = _ => server.CreateHandler();
+                o.Transports = Microsoft.AspNetCore.Http.Connections.HttpTransportType.LongPolling;
+            })
+            .Build();
+
+        await Assert.ThrowsAnyAsync<Exception>(() => client.StartAsync());
+
+        Assert.Empty(inbound.Connected);
+    }
+
+    private sealed class DenyAllHandler(
+        IOptionsMonitor<AuthenticationSchemeOptions> options,
+        Microsoft.Extensions.Logging.ILoggerFactory logger,
+        System.Text.Encodings.Web.UrlEncoder encoder)
+        : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+    {
+        protected override Task<AuthenticateResult> HandleAuthenticateAsync() => Task.FromResult(AuthenticateResult.NoResult());
     }
 }
