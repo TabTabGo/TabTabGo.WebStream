@@ -25,5 +25,12 @@ namespace TabTabGo.WebStream.Notification.Repository
         PageList<NotificationUser> GetPageList(List<Expression<Func<NotificationUser, bool>>> criteria, string? orderBy, bool isDesc, int pageSize, int pageNumber);
         void UpdateAllUnreadNotifications(UserIdData userId, NotificationUserStatus read, DateTime utcNow);
         Task UpdateAllUnreadNotificationsAsync(UserIdData userId, NotificationUserStatus read, DateTime utcNow);
+
+        /// <summary>
+        /// Marks every unread notification of the user as read. The default implementation delegates to the overload without
+        /// a token, so a repository written before this member keeps working; override it to observe the token.
+        /// </summary>
+        Task UpdateAllUnreadNotificationsAsync(UserIdData userId, NotificationUserStatus read, DateTime utcNow, CancellationToken cancellationToken) =>
+            UpdateAllUnreadNotificationsAsync(userId, read, utcNow);
     }
 }

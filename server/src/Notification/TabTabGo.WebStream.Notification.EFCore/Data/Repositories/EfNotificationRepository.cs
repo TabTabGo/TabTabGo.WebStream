@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
 using TabTabGo.Core.Models;
+using TabTabGo.WebStream.EFCore.Shared;
 using TabTabGo.WebStream.Model;
 using TabTabGo.WebStream.Notification.Entities;
 using TabTabGo.WebStream.Notification.Module;
@@ -14,15 +15,13 @@ namespace TabTabGo.WebStream.Notification.EFCore.Repositories
       
         public Task<PageList<NotificationMessage>> GetPageListAsync(List<Expression<Func<NotificationMessage, bool>>> criteria, string orderBy, bool isDesc, int pageSize, int pageNumber, CancellationToken cancellationToken = default)
         {
-            IQueryable<NotificationMessage> query = _dbContext.Set<NotificationMessage>().AppleyCriteria(criteria);
-            return new PagingListBuilder<NotificationMessage>(query, pageNumber, pageSize, orderBy, isDesc).BuildWithFullCountAsync(cancellationToken);
+            return Pager.PageAsync(_dbContext.Set<NotificationMessage>(), criteria, orderBy, isDesc, pageSize, pageNumber, cancellationToken);
         }
 
        
         public PageList<NotificationMessage> GetPageList(List<Expression<Func<NotificationMessage, bool>>> criteria, string orderBy, bool isDesc, int pageSize, int pageNumber)
         {
-            IQueryable<NotificationMessage> query = _dbContext.Set<NotificationMessage>().AppleyCriteria(criteria);
-            return new PagingListBuilder<NotificationMessage>(query, pageNumber, pageSize, orderBy, isDesc).BuildWithFullCount();
+            return Pager.Page(_dbContext.Set<NotificationMessage>(), criteria, orderBy, isDesc, pageSize, pageNumber);
         }
 
         public List<NotificationMessage> GetByUserId(UserIdData userId)

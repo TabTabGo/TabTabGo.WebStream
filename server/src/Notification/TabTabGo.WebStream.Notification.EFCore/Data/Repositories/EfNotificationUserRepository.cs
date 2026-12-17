@@ -3,6 +3,7 @@ using System.Linq.Expressions;
 using System.Threading;
 using TabTabGo.Core.Models;
 using TabTabGo.Core.Services;
+using TabTabGo.WebStream.EFCore.Shared;
 using TabTabGo.WebStream.Model;
 using TabTabGo.WebStream.Notification.Entities;
 using TabTabGo.WebStream.Notification.Entities.Enums;
@@ -16,14 +17,12 @@ namespace TabTabGo.WebStream.Notification.EFCore.Repositories
     { 
         public Task<PageList<NotificationUser>> GetPageListAsync(List<Expression<Func<NotificationUser, bool>>> criteria, string? orderBy, bool isDesc, int pageSize, int pageNumber, CancellationToken cancellationToken = default)
         {
-            IQueryable<NotificationUser> query = _dbContext.Set<NotificationUser>().AppleyCriteria(criteria).Include(s=>s.NotificationMessage);
-            return new PagingListBuilder<NotificationUser>(query, pageNumber, pageSize, orderBy, isDesc).BuildWithFullCountAsync(cancellationToken);
+            return Pager.PageAsync(_dbContext.Set<NotificationUser>().Include(s => s.NotificationMessage), criteria, orderBy, isDesc, pageSize, pageNumber, cancellationToken);
         }
 
         public PageList<NotificationUser> GetPageList(List<Expression<Func<NotificationUser, bool>>> criteria, string? orderBy, bool isDesc, int pageSize, int pageNumber)
         {
-            IQueryable<NotificationUser> query = _dbContext.Set<NotificationUser>().AppleyCriteria(criteria).Include(s => s.NotificationMessage);
-            return new PagingListBuilder<NotificationUser>(query, pageNumber, pageSize, orderBy, isDesc).BuildWithFullCount();
+            return Pager.Page(_dbContext.Set<NotificationUser>().Include(s => s.NotificationMessage), criteria, orderBy, isDesc, pageSize, pageNumber);
         }
 
         public void UpdateAllUnreadNotifications(UserIdData userId, NotificationUserStatus read, DateTime utcNow)

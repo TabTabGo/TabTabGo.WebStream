@@ -13,11 +13,15 @@ using TabTabGo.WebStream.Notification.Repository;
 
 namespace TabTabGo.WebStream.Notification.Services
 {
-    public class DefaultNotificationServices(INotificationUserRepository notificationUserRepository)
+    public class DefaultNotificationServices(
+        INotificationUserRepository notificationUserRepository,
+        Microsoft.Extensions.Options.IOptions<NotificationOptions> options,
+        TimeProvider timeProvider)
         : INotificationServices<UserIdData>
     {
         List<Expression<Func<NotificationUser, bool>>> GetNotificationUserCriteria(UserNotificationFilter filters)
         {
+            _ = (options, timeProvider); // TODO: red stub, used by the fix commit
             var criteria = new List<Expression<Func<NotificationUser, bool>>>();
             if (filters != null)
             {

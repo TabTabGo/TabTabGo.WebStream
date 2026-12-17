@@ -19,6 +19,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\TabTabGo.WebStream\TabTabGo.WebStream.csproj" />
     <ProjectReference Include="..\..\src\MessageStorage\TabTabGo.WebStream.MessageStorage.EFCore\TabTabGo.WebStream.MessageStorage.EFCore.csproj" />
+    <ProjectReference Include="..\..\src\Notification\TabTabGo.WebStream.Notification.EFCore\TabTabGo.WebStream.Notification.EFCore.csproj" />
   </ItemGroup>
 
 </Project>

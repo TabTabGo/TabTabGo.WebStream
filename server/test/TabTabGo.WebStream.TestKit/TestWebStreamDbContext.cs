@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using TabTabGo.WebStream.MessageStorage.EFCore;
+using TabTabGo.WebStream.Notification.EFCore;
 
 namespace TabTabGo.WebStream.TestKit;
 
@@ -14,5 +15,5 @@ public class TestWebStreamDbContext(DbContextOptions<TestWebStreamDbContext> opt
         configurationBuilder.Properties<DateTimeOffset?>().HaveConversion<DateTimeOffsetToBinaryConverter>();
     }
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.ApplyWebStreamMessageStorage();
+    protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.ApplyWebStreamMessageStorage().ApplyWebStreamNotifications();
 }

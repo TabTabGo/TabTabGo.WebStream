@@ -255,6 +255,18 @@ public class ReviewFixTests
         Assert.Equal("h", owner.ExtraProperties["Host"].ToString());
     }
 
+    [Fact]
+    public void ContextThatCannotBeCreatedAtStart_SkipsTheMappingCheck()
+    {
+        // a database that is down at start must not block start-up (R-20); the first use reports it
+        var services = new ServiceCollection();
+        services.AddScoped<TestWebStreamDbContext>(_ => throw new InvalidOperationException("database down"));
+        services.AddWebStream().AddPushEvent<Delivery>().AddMessageStorage().UseEntityFrameworkCore<TestWebStreamDbContext>();
+        using var provider = services.BuildServiceProvider();
+
+        provider.GetRequiredService<IStartupValidator>().Validate();
+    }
+
     private sealed class BareContext(DbContextOptions<BareContext> options) : DbContext(options);
 
     private sealed class ConnectionsOnlyContext(DbContextOptions<ConnectionsOnlyContext> options) : DbContext(options)

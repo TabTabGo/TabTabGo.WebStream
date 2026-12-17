@@ -1,9 +1,12 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using System.Text.Json;
 using TabTabGo.Core.Entities;
 using TabTabGo.Core.Extensions;
 using TabTabGo.Data.EF.Extensions;
+using TabTabGo.WebStream.EFCore.Shared;
 using TabTabGo.WebStream.Notification.Entities;
 
 namespace TabTabGo.WebStream.Notification.EFCore.Mappers
@@ -20,9 +23,7 @@ namespace TabTabGo.WebStream.Notification.EFCore.Mappers
             builder.HasQueryFilter(x => x.IsEnabled);
             builder.EntityBuilder<NotificationMessage>();
 
-            builder.Property(x => x.Message).HasConversion(
-            v => JsonSerializer.Serialize(v, new JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull }),
-            v => JsonSerializer.Deserialize<dynamic>(v, new JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull })!); // justified: the stored message is never the JSON literal null
+            builder.Property(x => x.Message).HasConversion((ValueConverter)JsonObjectValueConverter.Converter, (ValueComparer)JsonObjectValueConverter.Comparer);
         }
     }
 

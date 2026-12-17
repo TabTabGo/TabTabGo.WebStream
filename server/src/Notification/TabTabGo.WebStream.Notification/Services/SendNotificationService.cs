@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using TabTabGo.Core.Data;
 using TabTabGo.WebStream.Model;
 using TabTabGo.WebStream.Notification.DTOs;
 using TabTabGo.WebStream.Notification.Entities;
@@ -18,7 +17,7 @@ namespace TabTabGo.WebStream.NotificationStorage.Services
     /// </summary>
     public class SendNotificationService(
         IPushEvent pushEvent,
-        IUnitOfWork unitOfWork,
+        INotificationUnitOfWork unitOfWork,
         INotificationRepository notifications,
         INotificationUserRepository users)
         : ISendNotification

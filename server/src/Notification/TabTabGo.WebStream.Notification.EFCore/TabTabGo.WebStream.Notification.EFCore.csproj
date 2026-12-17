@@ -10,4 +10,10 @@
     <ProjectReference Include="..\TabTabGo.WebStream.Notification\TabTabGo.WebStream.Notification.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- One source for both EF Core packages (ADR 0004): compiled into each as internal types, no copy, no package. -->
+    <Compile Include="..\..\Shared\EFCore\*.cs" Link="Shared\%(Filename)%(Extension)" />
+    <InternalsVisibleTo Include="TabTabGo.WebStream.Notification.EFCore.Tests" />
+  </ItemGroup>
+
 </Project>
