@@ -1,20 +1,18 @@
-﻿using Microsoft.AspNetCore.SignalR;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.Options;
 using TabTabGo.WebStream.Model;
 using TabTabGo.WebStream.Services.Contract;
 using TabTabGo.WebStream.SignalR.Hub;
 
 namespace TabTabGo.WebStream.SignalR.Services
 {
-    public class SignalRConnectionManager<TUserKey, TTenantKey>(IHubContext<WebStreamHub<TUserKey,TTenantKey>> hubContext) : IConnectionManager where TUserKey : struct where TTenantKey : struct
+    internal sealed class SignalRConnectionManager<TUserKey, TTenantKey>(
+        IHubContext<WebStreamHub<TUserKey,TTenantKey>> hubContext,
+        IOptions<WebStreamHubOptions> options) : IConnectionManager where TUserKey : struct where TTenantKey : struct
     {
         public void RegisterConnection(string connectionId, UserIdData userId, IDictionary<string, object>? parameters = null)
         {
+            _ = options;
             hubContext.Clients.Client(connectionId).SendAsync(Constants.HandShakeMessage, $"You connected with connection ID: {connectionId}");
         }
 
@@ -40,7 +38,7 @@ namespace TabTabGo.WebStream.SignalR.Services
 
         public async Task UnRegisterConnectionAsync(string connectionId, UserIdData userId, IDictionary<string, object>? parameters = null, CancellationToken cancellationToken = default)
         {
-           await hubContext.Clients.Client(connectionId).SendAsync(Constants.HandShakeMessage, $"You disconnected with connection ID: {connectionId}");
+            await hubContext.Clients.Client(connectionId).SendAsync(Constants.HandShakeMessage, $"You disconnected with connection ID: {connectionId}");
         }
     }
 }

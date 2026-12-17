@@ -13,5 +13,10 @@
 		<ProjectReference Include="..\TabTabGo.WebStream\TabTabGo.WebStream.csproj" />
 	</ItemGroup>
 
+	<ItemGroup>
+		<InternalsVisibleTo Include="TabTabGo.WebStream.SignalR.Tests" />
+		<InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
+	</ItemGroup>
+
 </Project>
 

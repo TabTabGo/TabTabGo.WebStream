@@ -6,7 +6,6 @@ using TabTabGo.WebStream.Extensions;
 using TabTabGo.WebStream.Notification.API.APIs;
 using TabTabGo.WebStream.Notification.EFCore;
 using TabTabGo.WebStream.Services.EventHandlersServices;
-using TabTabGo.WebStream.SignalR.Extensions.Builders;
 using TabTabGo.WebStream.SignalR.Hub;
 using TabTabGo.WebStream.TestApp;
 using TabTabGo.WebStream.AMQP.Extensions.Builders;
@@ -84,16 +83,16 @@ builder.Services.AddWebStream(builder =>
         })
         .LogAllRecevedMessages();
     });
-    builder.SetupIPushEvent(s => s.AddSignalR<Guid, Guid>().LogAllOutMessages());
-    builder.SetupIConnectionManager(s => s.AddSignalR<Guid, Guid>());
 });
+
+builder.Services.AddWebStream().AddSignalR<Guid, Guid>(); // sample is rewritten in A9
 
 var app = builder.Build();
 app.UseSwagger();
 app.UseSwaggerUI();
 app.UseHttpsRedirection();
 app.MapGroup("tabtabgo").MapNotificationsEndPoints<Guid, Guid>();
-app.MapHub<WebStreamHub<Guid, Guid>>("/WebStreamHub"); 
+app.MapWebStreamHub<Guid, Guid>("/WebStreamHub"); 
 //test broadcast api
 app.MapPost("broadcast", async (string message, IHubContext<WebStreamHub<Guid, Guid>> hubContext) =>
 {
