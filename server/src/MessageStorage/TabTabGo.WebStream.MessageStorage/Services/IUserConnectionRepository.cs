@@ -32,5 +32,26 @@ namespace TabTabGo.WebStream.MessageStorage.Services
 
             return found;
         }
+
+        /// <summary>
+        /// Deletes the connections of this user with this connection id. Implementations should delete in the database; the
+        /// default implementation marks the rows deleted and the caller saves.
+        /// </summary>
+        Task DeleteByConnectionIdAsync(string connectionId, UserIdData userId, CancellationToken cancellationToken = default)
+        {
+            Delete(c => c.ConnectionId == connectionId && c.UserId == userId.UserId && c.TenantId == userId.TenantId);
+            return Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// Deletes every connection whose last update is older than <paramref name="updatedBefore"/>, including disabled rows,
+        /// and returns how many were deleted. The default implementation marks the rows deleted for the caller's save and
+        /// cannot count them (it returns 0).
+        /// </summary>
+        Task<int> DeleteUpdatedBeforeAsync(DateTimeOffset updatedBefore, CancellationToken cancellationToken = default)
+        {
+            Delete(c => c.UpdatedDate < updatedBefore);
+            return Task.FromResult(0);
+        }
     }
 }

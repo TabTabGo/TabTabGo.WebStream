@@ -17,12 +17,12 @@ public sealed class StorageHost : IDisposable
     private readonly SqliteFixture _database = new();
     private readonly ServiceProvider _provider;
 
-    public StorageHost(bool persistMessages = true, Action<IServiceCollection>? before = null)
+    public StorageHost(bool persistMessages = true, Action<IServiceCollection, SqliteFixture>? before = null)
     {
         var services = new ServiceCollection();
         services.AddDbContext<TestWebStreamDbContext>(o => o.UseSqlite(_database.Connection));
         services.AddScoped<IUnitOfWork>(sp => new TestUnitOfWork(sp.GetRequiredService<TestWebStreamDbContext>()));
-        before?.Invoke(services);
+        before?.Invoke(services, _database);
         services.AddWebStream()
             .AddPushEvent<Delivery>()
             .AddMessageStorage(o => o.PersistMessages = persistMessages)

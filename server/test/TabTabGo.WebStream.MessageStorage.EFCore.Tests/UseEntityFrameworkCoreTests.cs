@@ -53,7 +53,7 @@ public class UseEntityFrameworkCoreTests
     public void UseEntityFrameworkCore_HostRepositoryKept()
     {
         var own = Mock.Of<IUserConnectionRepository>();
-        using var host = new StorageHost(before: services => services.AddScoped<IUserConnectionRepository>(_ => own));
+        using var host = new StorageHost(before: (services, _) => services.AddScoped<IUserConnectionRepository>(_ => own));
 
         using var scope = host.CreateScope();
 

@@ -69,7 +69,9 @@ public class StorageConnectionManagerTests
         await Manager().UnRegisterConnectionAsync("c1", User, null, source.Token);
 
         _unitOfWork.Verify(u => u.SaveChangesAsync(source.Token), Times.Once);
-        _repository.Verify(r => r.Delete(It.IsAny<System.Linq.Expressions.Expression<Func<UserConnection, bool>>>()), Times.Once);
+        // R-17: the async path deletes through the async repository member, never the synchronous Delete(filter)
+        _repository.Verify(r => r.DeleteByConnectionIdAsync("c1", User, source.Token), Times.Once);
+        _repository.Verify(r => r.Delete(It.IsAny<System.Linq.Expressions.Expression<Func<UserConnection, bool>>>()), Times.Never);
     }
 
     [Fact]
@@ -92,6 +94,8 @@ public class StorageConnectionManagerTests
         await Manager().ReRegisterConnectionAsync("c1", User, null, source.Token);
 
         Assert.Equal(Now, row.ReConnectedDate);
+        Assert.Equal(Now, row.UpdatedDate); // R-12: a re-registered connection is live, so purge must see it as new
+        Assert.Equal("u1", row.UpdatedBy);
         _unitOfWork.Verify(u => u.SaveChangesAsync(source.Token), Times.Once);
     }
 
@@ -113,6 +117,8 @@ public class StorageConnectionManagerTests
         Manager().ReRegisterConnection("c1", User);
 
         Assert.Equal(Now, row.ReConnectedDate);
+        Assert.Equal(Now, row.UpdatedDate);
+        Assert.Equal("u1", row.UpdatedBy);
         _unitOfWork.Verify(u => u.SaveChanges(), Times.Once);
     }
 

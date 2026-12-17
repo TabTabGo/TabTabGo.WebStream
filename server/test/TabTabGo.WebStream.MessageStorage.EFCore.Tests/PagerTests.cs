@@ -24,7 +24,7 @@ public class PagerTests
     }
 
     [Fact]
-    public async Task Pager_PagesAndCounts_Async()
+    public async Task Pager_UsesAsync()
     {
         using var database = Seeded();
         using var context = database.CreateContext();

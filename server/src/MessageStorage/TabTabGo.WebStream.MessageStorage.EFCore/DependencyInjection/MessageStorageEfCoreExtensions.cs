@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using TabTabGo.WebStream.MessageStorage;
+using TabTabGo.WebStream.MessageStorage.EFCore.Internal;
 using TabTabGo.WebStream.MessageStorage.EFCore.Repositories;
 using TabTabGo.WebStream.MessageStorage.Repository;
 using TabTabGo.WebStream.MessageStorage.Services;
@@ -26,6 +27,7 @@ public static class MessageStorageEfCoreExtensions
         services.TryAddScoped<IUserConnectionRepository>(sp => new EfUserConnectionRepository(sp.GetRequiredService<TContext>()));
         services.TryAddScoped<IMessageRepository>(sp => new EfMessageRepository(sp.GetRequiredService<TContext>()));
         services.TryAddScoped<IUserStreamStorageMessageRepository>(sp => new EfUserWebStreamStorageMessageRepository(sp.GetRequiredService<TContext>()));
+        services.TryAddScoped<IMessageStorageUnitOfWork>(sp => new EfMessageStorageUnitOfWork<TContext>(sp.GetRequiredService<TContext>()));
         services.TryAddEnumerable(
             ServiceDescriptor.Singleton<IValidateOptions<MessageStorageOptions>, EfCoreMessageStorageValidator<TContext>>());
         return builder.WebStream;
