@@ -164,9 +164,12 @@ class PackageSetTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def pack(self, package_id, version="11.0.0", tfm="net11.0", readme=True, symbols=True):
+    def pack(self, package_id, version="11.0.0", tfm="net11.0", readme=True, symbols=True, deps=()):
+        dependencies = "".join(f'<dependency id="{d}" version="1.0.0" />' for d in deps)
         with zipfile.ZipFile(self.out / f"{package_id}.{version}.nupkg", "w") as z:
-            z.writestr(f"{package_id}.nuspec", f"<package><metadata><version>{version}</version></metadata></package>")
+            z.writestr(
+                f"{package_id}.nuspec",
+                f"<package><metadata><version>{version}</version><dependencies><group>{dependencies}</group></dependencies></metadata></package>")
             z.writestr(f"lib/{tfm}/{package_id}.dll", b"x")
             if readme:
                 z.writestr("README.md", "r")
@@ -208,6 +211,33 @@ class PackageSetTests(unittest.TestCase):
         with self.assertRaises(rv.ReleaseError):
             self.check()
 
+    def test_only_the_signalr_package_may_depend_on_signalr(self):
+        # FR-21 / spec 8.2: a host that does not use SignalR must not get it through any other package.
+        self.IDS = ["TabTabGo.WebStream", "TabTabGo.WebStream.SignalR"]
+        self.pack("TabTabGo.WebStream")
+        self.pack("TabTabGo.WebStream.SignalR", deps=["TabTabGo.WebStream"])
+        self.check()
+        (self.out / "TabTabGo.WebStream.11.0.0.nupkg").unlink()
+        self.pack("TabTabGo.WebStream", deps=["TabTabGo.WebStream.SignalR"])
+        with self.assertRaisesRegex(rv.ReleaseError, "SignalR"):
+            self.check()
+
+    def test_a_transport_sdk_is_allowed_only_in_its_own_adapter(self):
+        self.IDS = ["TabTabGo.WebStream", "TabTabGo.WebStream.AzureWebPubSub"]
+        self.pack("TabTabGo.WebStream")
+        self.pack("TabTabGo.WebStream.AzureWebPubSub", deps=["Azure.Messaging.WebPubSub"])
+        self.check()
+        (self.out / "TabTabGo.WebStream.11.0.0.nupkg").unlink()
+        self.pack("TabTabGo.WebStream", deps=["Azure.Messaging.WebPubSub"])
+        with self.assertRaisesRegex(rv.ReleaseError, "WebPubSub"):
+            self.check()
+
+    def test_the_azure_signalr_service_sdk_is_never_a_dependency(self):
+        self.IDS = ["TabTabGo.WebStream.SignalR"]
+        self.pack("TabTabGo.WebStream.SignalR", deps=["Microsoft.Azure.SignalR"])
+        with self.assertRaisesRegex(rv.ReleaseError, "Microsoft.Azure.SignalR"):
+            self.check()
+
     def test_the_check_is_stable_over_300_runs_of_the_real_command(self):
         # Regression: `unzip -l | grep -q` under pipefail failed 31-42 times in 300 runs (SIGPIPE when grep -q exits early).
         self.full_set()
@@ -220,7 +250,6 @@ class PackageSetTests(unittest.TestCase):
         self.assertEqual(0, failures)
 
 
-# TODO(A9): release.yml is written in slice A9; until then the workflow checks skip.
 NO_RELEASE_YML = not (REPO / ".github" / "workflows" / "release.yml").exists()
 
 
@@ -317,6 +346,41 @@ class WorkflowHygieneTests(unittest.TestCase):
         self.assertIn("could not dereference annotated tag", release)
         self.assertIn("needs.guard.outputs.sha", release)
         self.assertIn("now points at", release)
+
+
+class ReleaseContentTests(unittest.TestCase):
+    PACKAGES = (
+        "TabTabGo.WebStream TabTabGo.WebStream.SignalR TabTabGo.WebStream.MessageStorage TabTabGo.WebStream.MessageStorage.EFCore "
+        "TabTabGo.WebStream.Notification TabTabGo.WebStream.Notification.EFCore TabTabGo.WebStream.Notification.API TabTabGo.WebStream.AMQP")
+
+    def release(self):
+        return (REPO / ".github" / "workflows" / "release.yml").read_text()
+
+    def test_release_lists_the_eight_packages(self):
+        self.assertIn(f"EXPECTED_PACKAGES: '{self.PACKAGES}'", self.release())
+
+    def test_release_publishes_with_trusted_publishing_only(self):
+        text = self.release()
+        self.assertIn("NuGet/login@", text)
+        self.assertNotIn("secrets.NUGET_API_KEY", text)
+        self.assertNotIn("secrets.NUGET", text)
+
+    def test_release_points_the_scripts_at_the_server_folder(self):
+        text = self.release()
+        self.assertIn("--props server/Directory.Build.props", text)
+        self.assertIn("server/TabTabGo.WebStream.sln", text)
+        self.assertNotIn("TabTabGo.Storage", text)
+        self.assertNotIn("apicompat.py", text)
+
+    def test_the_coverage_gate_is_enforced_in_ci(self):
+        text = (REPO / ".github" / "workflows" / "ci.yml").read_text()
+        self.assertIn("scripts/coverage-gate.py", text)
+        self.assertNotIn("continue-on-error", text)
+
+    def test_the_secret_scan_comment_does_not_claim_leaks_in_the_history(self):
+        text = (REPO / ".github" / "workflows" / "ci.yml").read_text()
+        self.assertNotIn("already-reported", text)
+        self.assertNotIn("owner-rotated", text)
 
 
 if __name__ == "__main__":
