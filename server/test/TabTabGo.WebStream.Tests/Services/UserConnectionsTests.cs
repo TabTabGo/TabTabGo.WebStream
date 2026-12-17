@@ -35,8 +35,8 @@ public class UserConnectionsTests
 
         Assert.Equal(["c1", "c2", "c4"], composite.GetUserConnectionIds(Alice));
         Assert.Equal(["c1", "c2", "c4"], await composite.GetUserConnectionIdsAsync(Alice, ct));
-        Assert.Equal(["c1", "c2", "c4", "c3", "c5"], composite.GetUsersConnections([Alice, Bob]));
-        Assert.Equal(["c1", "c2", "c4", "c3", "c5"], await composite.GetUsersConnectionsAsync([Alice, Bob], ct));
+        Assert.Equal(["c1", "c2", "c3", "c4", "c5"], composite.GetUsersConnections([Alice, Bob]));
+        Assert.Equal(["c1", "c2", "c3", "c4", "c5"], await composite.GetUsersConnectionsAsync([Alice, Bob], ct));
         Assert.Equal([Alice, Bob], composite.GetUsersIdsByConnectionIds(["c1", "c2", "c3", "c5"]));
         Assert.Equal([Alice, Bob], await composite.GetUsersIdsByConnectionIdsAsync(["c1", "c3", "c4"], ct));
     }

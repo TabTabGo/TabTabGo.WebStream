@@ -1,5 +1,4 @@
-﻿using System;
-using System.Threading;
+﻿using System.Threading;
 using System.Threading.Tasks;
 using TabTabGo.WebStream.Model;
 
@@ -18,8 +17,6 @@ namespace TabTabGo.WebStream.Services.Contract
         /// implementations written before the token existed keep working; override it to use the token.
         /// </summary>
         Task OnEventReceived(UserIdData userId, WebStreamMessage message, CancellationToken cancellationToken)
-        {
-            throw new NotImplementedException();
-        }
+            => OnEventReceived(userId, message);
     }
 }
