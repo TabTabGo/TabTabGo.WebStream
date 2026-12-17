@@ -3,7 +3,7 @@ using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using TabTabGo.Core.Models;
 
-namespace TabTabGo.WebStream.MessageStorage.EFCore.Internal;
+namespace TabTabGo.WebStream.EFCore.Shared;
 
 /// <summary>
 /// Pages a query on the database: the count and the page are two (async) queries, an unknown order is an error, and every

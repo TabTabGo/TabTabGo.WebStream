@@ -4,7 +4,7 @@ using System.Linq.Expressions;
 using TabTabGo.Core.Models;
 using TabTabGo.WebStream.MessageStorage.Entites;
 using TabTabGo.WebStream.MessageStorage.Repository;
-using TabTabGo.WebStream.MessageStorage.EFCore.Internal;
+using TabTabGo.WebStream.EFCore.Shared;
 using TabTabGo.WebStream.Model;
 
 namespace TabTabGo.WebStream.MessageStorage.EFCore.Repositories

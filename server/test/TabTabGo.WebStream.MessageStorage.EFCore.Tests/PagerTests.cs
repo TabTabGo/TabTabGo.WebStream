@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using TabTabGo.WebStream.MessageStorage.Entites;
-using TabTabGo.WebStream.MessageStorage.EFCore.Internal;
+using TabTabGo.WebStream.EFCore.Shared;
 using TabTabGo.WebStream.MessageStorage.Repository;
 using TabTabGo.WebStream.TestKit;
 

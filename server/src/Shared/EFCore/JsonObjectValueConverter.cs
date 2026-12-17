@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
-namespace TabTabGo.WebStream.MessageStorage.EFCore.Internal;
+namespace TabTabGo.WebStream.EFCore.Shared;
 
 /// <summary>
 /// Stores a message payload (<c>object</c>) as a JSON string, the same way for every provider. Reading gives back a

@@ -1,7 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TabTabGo.Data.EF.Extensions;
-using TabTabGo.WebStream.MessageStorage.EFCore.Internal;
+using TabTabGo.WebStream.EFCore.Shared;
 using TabTabGo.WebStream.MessageStorage.Entites;
 
 namespace TabTabGo.WebStream.MessageStorage.EFCore.Mappers
