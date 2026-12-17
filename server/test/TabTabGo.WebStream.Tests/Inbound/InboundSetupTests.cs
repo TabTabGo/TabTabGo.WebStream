@@ -140,20 +140,4 @@ public class InboundSetupTests
         Assert.True(accepted);
         Assert.False(rejected);
     }
-
-    [Theory]
-    [InlineData("TabTabGo.WebStream")]
-    [InlineData("TabTabGo.WebStream.MessageStorage")]
-    [InlineData("TabTabGo.WebStream.MessageStorage.EFCore")]
-    [InlineData("TabTabGo.WebStream.Notification")]
-    [InlineData("TabTabGo.WebStream.Notification.EFCore")]
-    [InlineData("TabTabGo.WebStream.Notification.API")]
-    [InlineData("TabTabGo.WebStream.AMQP")]
-    public void Packages_DoNotReferenceSignalR(string package)
-    {
-        var references = Assembly.Load(package).GetReferencedAssemblies().Select(a => a.Name ?? string.Empty).ToList();
-
-        Assert.DoesNotContain(references, name =>
-            name == "TabTabGo.WebStream.SignalR" || name.StartsWith("Microsoft.AspNetCore.SignalR", StringComparison.Ordinal));
-    }
 }

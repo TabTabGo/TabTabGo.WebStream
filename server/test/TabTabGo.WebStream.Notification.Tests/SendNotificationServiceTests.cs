@@ -58,7 +58,7 @@ public class SendNotificationServiceTests
             .Returns(Task.CompletedTask);
     }
 
-    private SendNotificationService Service() => new(_push.Object, _unitOfWork.Object, _notifications.Object, _users.Object);
+    private SendNotificationService Service() => new(_push.Object, _unitOfWork.Object, _notifications.Object, _users.Object, new Microsoft.Extensions.Time.Testing.FakeTimeProvider());
 
     [Fact]
     public async Task SendNotification_PersistsFirstThenPushes()

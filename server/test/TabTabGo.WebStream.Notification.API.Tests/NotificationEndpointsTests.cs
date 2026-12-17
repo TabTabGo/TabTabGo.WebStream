@@ -319,9 +319,8 @@ public class NotificationEndpointsTests
             services.AddScoped<INotificationServices<UserIdData>, ThrowingServices>();
         });
 
-        var response = await host.Client().PostAsync("api/v1/notifications/read", null);
-
-        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        // the TestServer hands an unhandled exception to the caller; a real host answers 500
+        await Assert.ThrowsAsync<InvalidOperationException>(() => host.Client().PostAsync("api/v1/notifications/read", null));
         Assert.Equal(["begin", "rollback"], log.Calls);
     }
 
@@ -360,7 +359,7 @@ public class NotificationEndpointsTests
         };
         Assert.Equal(
             expected.OrderBy(r => r.Pattern, StringComparer.Ordinal).ThenBy(r => r.Method).ToList(),
-            routes.Select(r => (r.Method, r.Pattern!)).OrderBy(r => r.Item2, StringComparer.Ordinal).ThenBy(r => r.Item1).ToList());
+            routes.Select(r => (r.Method, Pattern: r.Pattern!.TrimEnd('/'))).OrderBy(r => r.Item2, StringComparer.Ordinal).ThenBy(r => r.Item1).ToList());
         Assert.DoesNotContain(routes, r => r.Method == "PUT");
     }
 

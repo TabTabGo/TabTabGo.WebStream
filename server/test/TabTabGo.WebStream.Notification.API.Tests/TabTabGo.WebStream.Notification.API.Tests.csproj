@@ -22,6 +22,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Notification\\TabTabGo.WebStream.Notification.API\\TabTabGo.WebStream.Notification.API.csproj" />
+    <!-- Packages_DoNotReferenceSignalR loads every package except SignalR itself. -->
+    <ProjectReference Include="..\..\src\TabTabGo.WebStream.AMQP\TabTabGo.WebStream.AMQP.csproj" />
     <ProjectReference Include="..\TabTabGo.WebStream.TestKit\TabTabGo.WebStream.TestKit.csproj" />
   </ItemGroup>
 
