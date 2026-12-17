@@ -396,3 +396,10 @@ FodyWeavers.xsd
 
 # JetBrains Rider
 *.sln.iml
+
+# Local tooling and outputs
+.idea/
+.DS_Store
+coverage/
+out/
+artifacts/

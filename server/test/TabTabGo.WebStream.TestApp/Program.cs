@@ -45,23 +45,22 @@ builder.Services.AddControllers();
 /*
  * please setup the UnitOfWork of TabTabGo.Core Here
 */
-builder.Services.AddDbContext<DbContext, NotificationDbContext>(s => s.UseMySql("Server=127.0.0.1;Database=WebStream;Uid=root;Pwd=root;Allow User Variables=true", ServerVersion.AutoDetect("Server=127.0.0.1;Database=WebStream;Uid=root;Pwd=root;Allow User Variables=true")));
+// The connection string comes from configuration (user-secrets or environment), never from source.
+var connectionString = builder.Configuration.GetConnectionString("WebStream")
+    ?? throw new InvalidOperationException("Set ConnectionStrings:WebStream (dotnet user-secrets).");
+builder.Services.AddDbContext<DbContext, NotificationDbContext>(s => s.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddSignalR(s => s.EnableDetailedErrors = true);
 
 
 
 
-builder.Services.Add_TTG_AMPQ_RedirectedEventsConsumer(new TabTabGo.WebStream.AMQP.Options.AMQPOptions
+// AMQP settings (host, user, password, queue) come from configuration (user-secrets), never from source.
+var amqpOptions = builder.Configuration.GetSection("WebStream:Amqp").Get<TabTabGo.WebStream.AMQP.Options.AMQPOptions>();
+if (amqpOptions is not null)
 {
-    Host = "localhost",
-    Password = "guest",
-    UserName = "guest",
-    QueueName = "Notification",
-    Port = 5672
-}); //recive redirected messages
-
-
+    builder.Services.Add_TTG_AMPQ_RedirectedEventsConsumer(amqpOptions); //recive redirected messages
+}
 
 builder.Services.AddWebStream(builder =>
 {
