@@ -32,12 +32,21 @@ internal sealed class WebStreamInbound(
         }
 
         var known = await userConnections.GetUserIdByConnectionIdAsync(connection.ConnectionId, cancellationToken).ConfigureAwait(false);
-        if (known is not null)
+        if (known is not null && known.Equals(connection.User))
         {
             await connectionManager.ReRegisterConnectionAsync(connection.ConnectionId, connection.User, null, cancellationToken).ConfigureAwait(false);
         }
         else
         {
+            if (known is not null)
+            {
+                // a stable id now reports another user: the id moves, it never stays with the old user
+                _logger.LogInformation(
+                    "connection {Transport}/{ConnectionId} moves from user {OldUserId} (tenant {OldTenantId}) to user {UserId} (tenant {TenantId})",
+                    connection.Transport, connection.ConnectionId, known.UserId, known.TenantId, connection.User.UserId, connection.User.TenantId);
+                await connectionManager.UnRegisterConnectionAsync(connection.ConnectionId, known, null, cancellationToken).ConfigureAwait(false);
+            }
+
             var metadata = connection.Metadata is null
                 ? new Dictionary<string, object>()
                 : new Dictionary<string, object>(connection.Metadata);
@@ -59,8 +68,16 @@ internal sealed class WebStreamInbound(
             return;
         }
 
-        await connectionManager.UnRegisterConnectionAsync(connection.ConnectionId, connection.User, null, cancellationToken).ConfigureAwait(false);
-        WebStreamTelemetry.ConnectionActive.Add(-1, Transport(connection));
+        try
+        {
+            await connectionManager.UnRegisterConnectionAsync(connection.ConnectionId, connection.User, null, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            // symmetric with ConnectedAsync even when the unregister throws or the token is cancelled
+            WebStreamTelemetry.ConnectionActive.Add(-1, Transport(connection));
+        }
+
         _logger.LogInformation(
             "connection {Transport}/{ConnectionId} of user {UserId} (tenant {TenantId}) disconnected",
             connection.Transport, connection.ConnectionId, connection.User.UserId, connection.User.TenantId);
@@ -106,7 +123,7 @@ internal sealed class WebStreamInbound(
             return $"event name is longer than {rules.MaxEventNameLength} characters";
         }
 
-        if (rules.AllowedEvents is not null && !rules.AllowedEvents.Contains(eventName, StringComparer.Ordinal))
+        if (rules.AllowedEvents is { Count: > 0 } allowed && !allowed.Contains(eventName, StringComparer.Ordinal))
         {
             return "event name is not allowed";
         }

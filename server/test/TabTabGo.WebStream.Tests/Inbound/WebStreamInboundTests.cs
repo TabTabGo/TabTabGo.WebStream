@@ -268,7 +268,8 @@ public class WebStreamInboundTests
         using var json = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(@"{ ""ClientEvents"": { ""AllowedEvents"": [] } }"));
         var section = new Microsoft.Extensions.Configuration.ConfigurationBuilder().AddJsonStream(json).Build();
         var services = new ServiceCollection();
-        services.AddWebStream(section);
+        services.AddSingleton<Journal>();
+        services.AddWebStream(section).AddPushEvent<DeliveryA>();
         using var provider = services.BuildServiceProvider();
         _clientEvents = provider.GetRequiredService<IOptions<WebStreamOptions>>().Value.ClientEvents;
 
@@ -308,10 +309,10 @@ public class WebStreamInboundTests
         Assert.Equal(bob, _connections.Calls[0].UserId);
         Assert.Equal(Alice, _connections.Calls[1].UserId);
         Assert.Equal(["webstream.connection.active:signalr:1"], capture.Measurements);
-        var log = Assert.Single(_logs.Collector.GetSnapshot());
-        Assert.Equal(LogLevel.Information, log.Level);
-        Assert.Contains("bob", log.Message);
-        Assert.Contains("alice", log.Message);
+        var move = Assert.Single(_logs.Collector.GetSnapshot(), l => l.Message.Contains("moves", StringComparison.Ordinal));
+        Assert.Equal(LogLevel.Information, move.Level);
+        Assert.Contains("bob", move.Message);
+        Assert.Contains("alice", move.Message);
     }
 
     private sealed class RecordingReceive : IReceiveEvent

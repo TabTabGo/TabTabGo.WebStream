@@ -11,11 +11,22 @@ public sealed record WebStreamConnection(
     UserIdData? User,
     IReadOnlyDictionary<string, object>? Metadata = null)
 {
-    /// <summary>The transport name; never null or empty.</summary>
-    public string Transport { get; init; } = Required(Transport, nameof(Transport));
+    private readonly string _transport = Required(Transport, nameof(Transport));
+    private readonly string _connectionId = Required(ConnectionId, nameof(ConnectionId));
 
-    /// <summary>The connection id; never null or empty.</summary>
-    public string ConnectionId { get; init; } = Required(ConnectionId, nameof(ConnectionId));
+    /// <summary>The transport name; never null or empty, also through a <c>with</c> expression.</summary>
+    public string Transport
+    {
+        get => _transport;
+        init => _transport = Required(value, nameof(Transport));
+    }
+
+    /// <summary>The connection id; never null or empty, also through a <c>with</c> expression.</summary>
+    public string ConnectionId
+    {
+        get => _connectionId;
+        init => _connectionId = Required(value, nameof(ConnectionId));
+    }
 
     private static string Required(string value, string name)
     {

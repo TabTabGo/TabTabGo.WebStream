@@ -32,8 +32,13 @@ internal static class WebStreamTelemetry
     public static readonly Counter<long> PushCount = Meter.CreateCounter<long>(
         "webstream.push.count", description: "Pushes made through IPushEvent, by outcome.");
 
+    /// <summary>
+    /// Connections open, by transport: +1 for every connect of a user connection (a register, a re-register or a move) and -1
+    /// for every disconnect. Approximate: it is per process and starts at zero on a restart, so it is exact only while every
+    /// connect is matched by one disconnect. Alert on its rate of change, not on the absolute value.
+    /// </summary>
     public static readonly UpDownCounter<long> ConnectionActive = Meter.CreateUpDownCounter<long>(
-        "webstream.connection.active", description: "Connections currently open, by transport.");
+        "webstream.connection.active", description: "Approximate connections open per process, by transport.");
 
     public static readonly Counter<long> ClientEventCount = Meter.CreateCounter<long>(
         "webstream.client_event.count", description: "Events received from clients, by outcome.");
