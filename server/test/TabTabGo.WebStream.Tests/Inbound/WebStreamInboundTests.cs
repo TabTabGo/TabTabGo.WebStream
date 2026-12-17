@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using System.Diagnostics.Metrics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -229,6 +230,88 @@ public class WebStreamInboundTests
         Assert.Equal(
             ["webstream.client_event.count:signalr:rejected:1", "webstream.client_event.count:signalr:rejected:1"],
             capture.Rejections);
+    }
+
+    [Fact]
+    public async Task Inbound_Disconnected_UnregisterThrows_StillDecrements()
+    {
+        _connections.Failure = new InvalidOperationException("store down");
+        using var capture = new Capture();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Inbound().DisconnectedAsync(Connection()));
+
+        Assert.Equal(["webstream.connection.active:signalr:-1"], capture.Measurements);
+    }
+
+    [Fact]
+    public async Task Inbound_Disconnected_Cancelled_StillDecrements()
+    {
+        _connections.Failure = new OperationCanceledException();
+        using var capture = new Capture();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => Inbound().DisconnectedAsync(Connection()));
+
+        Assert.Equal(["webstream.connection.active:signalr:-1"], capture.Measurements);
+    }
+
+    [Fact]
+    public async Task Inbound_Received_EmptyAllowList_AllowsEveryName()
+    {
+        _clientEvents = new ClientEventOptions { AllowedEvents = [] };
+
+        Assert.True(await Inbound().ReceivedAsync(Connection(), "anything", "x"));
+    }
+
+    [Fact]
+    public async Task ClientEventOptions_EmptyJsonArray_AllowsEveryName()
+    {
+        using var json = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(@"{ ""ClientEvents"": { ""AllowedEvents"": [] } }"));
+        var section = new Microsoft.Extensions.Configuration.ConfigurationBuilder().AddJsonStream(json).Build();
+        var services = new ServiceCollection();
+        services.AddWebStream(section);
+        using var provider = services.BuildServiceProvider();
+        _clientEvents = provider.GetRequiredService<IOptions<WebStreamOptions>>().Value.ClientEvents;
+
+        Assert.True(await Inbound().ReceivedAsync(Connection(), "anything", "x"));
+    }
+
+    [Fact]
+    public async Task ClientEventOptions_EmptyListInCode_AllowsEveryName()
+    {
+        _clientEvents = new ClientEventOptions { AllowedEvents = new List<string>() };
+
+        Assert.True(await Inbound().ReceivedAsync(Connection(), "anything", "x"));
+    }
+
+    [Fact]
+    public async Task Inbound_Connected_KnownIdSameUser_StaysAReRegister()
+    {
+        _known = new InMemoryUserConnections(("conn-1", Alice));
+
+        await Inbound().ConnectedAsync(Connection());
+
+        Assert.Equal([nameof(RecordingConnectionManager.ReRegisterConnectionAsync)], _connections.Calls.Select(c => c.Method));
+    }
+
+    [Fact]
+    public async Task Inbound_Connected_KnownIdOtherUser_UnregistersTheOldUserThenRegistersTheNew()
+    {
+        var bob = UserIdData.From("bob", "tenant-1");
+        _known = new InMemoryUserConnections(("conn-1", bob));
+        using var capture = new Capture();
+
+        await Inbound().ConnectedAsync(Connection());
+
+        Assert.Equal(
+            [nameof(RecordingConnectionManager.UnRegisterConnectionAsync), nameof(RecordingConnectionManager.RegisterConnectionAsync)],
+            _connections.Calls.Select(c => c.Method));
+        Assert.Equal(bob, _connections.Calls[0].UserId);
+        Assert.Equal(Alice, _connections.Calls[1].UserId);
+        Assert.Equal(["webstream.connection.active:signalr:1"], capture.Measurements);
+        var log = Assert.Single(_logs.Collector.GetSnapshot());
+        Assert.Equal(LogLevel.Information, log.Level);
+        Assert.Contains("bob", log.Message);
+        Assert.Contains("alice", log.Message);
     }
 
     private sealed class RecordingReceive : IReceiveEvent

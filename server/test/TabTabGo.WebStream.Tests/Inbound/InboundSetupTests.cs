@@ -82,6 +82,16 @@ public class InboundSetupTests
     }
 
     [Fact]
+    public void WebStreamConnection_With_EmptyTransport_Throws()
+    {
+        var connection = new WebStreamConnection("signalr", "c1", null);
+
+        Assert.ThrowsAny<ArgumentException>(() => connection with { Transport = string.Empty });
+        Assert.ThrowsAny<ArgumentException>(() => connection with { ConnectionId = null! });
+        Assert.Equal("push", (connection with { Transport = "push" }).Transport);
+    }
+
+    [Fact]
     public void WebStreamConnection_KeepsItsValues()
     {
         var user = UserIdData.From("u", "t");

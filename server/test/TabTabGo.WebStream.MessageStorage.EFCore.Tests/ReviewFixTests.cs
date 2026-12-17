@@ -230,6 +230,31 @@ public class ReviewFixTests
         Assert.Equal(1, counter.Selects);
     }
 
+    [Fact]
+    public async Task Inbound_Connected_KnownIdOtherUser_MovesToNewUser()
+    {
+        using var host = new StorageHost();
+        const string id = "push:device-1";
+        using (var scope = host.CreateScope())
+        {
+            var inbound = scope.ServiceProvider.GetRequiredService<IWebStreamInbound>();
+            await inbound.ConnectedAsync(new WebStreamConnection("push", id, Alice));
+        }
+
+        using (var scope = host.CreateScope())
+        {
+            var inbound = scope.ServiceProvider.GetRequiredService<IWebStreamInbound>();
+            await inbound.ConnectedAsync(new WebStreamConnection("push", id, Bob, new Dictionary<string, object> { ["Host"] = "h" }));
+        }
+
+        using var reader = host.Fresh();
+        var rows = reader.Set<UserConnection>().ToList();
+        var owner = Assert.Single(rows);
+        Assert.Equal(id, owner.ConnectionId);
+        Assert.Equal("bob", owner.UserId);
+        Assert.Equal("h", owner.ExtraProperties["Host"].ToString());
+    }
+
     private sealed class BareContext(DbContextOptions<BareContext> options) : DbContext(options);
 
     private sealed class ConnectionsOnlyContext(DbContextOptions<ConnectionsOnlyContext> options) : DbContext(options)

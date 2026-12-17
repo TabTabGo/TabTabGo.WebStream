@@ -11,6 +11,9 @@ public class RecordingConnectionManager : IConnectionManager
 
     public List<Call> Calls { get; } = [];
 
+    /// <summary>When set, every async call throws it after being recorded.</summary>
+    public Exception? Failure { get; set; }
+
     public void RegisterConnection(string connectionId, UserIdData userId, IDictionary<string, object>? parameters = null) =>
         Calls.Add(new Call(nameof(RegisterConnection), connectionId, userId, parameters, default));
 
@@ -29,7 +32,7 @@ public class RecordingConnectionManager : IConnectionManager
     public Task UnRegisterConnectionAsync(string connectionId, UserIdData userId, IDictionary<string, object>? parameters = null, CancellationToken cancellationToken = default)
     {
         Calls.Add(new Call(nameof(UnRegisterConnectionAsync), connectionId, userId, parameters, cancellationToken));
-        return Task.CompletedTask;
+        return Failure is null ? Task.CompletedTask : Task.FromException(Failure);
     }
 
     public Task ReRegisterConnectionAsync(string connectionId, UserIdData userId, IDictionary<string, object>? parameters = null, CancellationToken cancellationToken = default)
