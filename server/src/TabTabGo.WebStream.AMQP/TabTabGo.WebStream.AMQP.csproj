@@ -8,11 +8,14 @@
   <ItemGroup>
     <PackageReference Include="AMQPNetLite.Core" />
     <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
-    <PackageReference Include="Newtonsoft.Json" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\TabTabGo.WebStream\TabTabGo.WebStream.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TabTabGo.WebStream.AMQP.Tests" />
   </ItemGroup>
 
   <ItemGroup>

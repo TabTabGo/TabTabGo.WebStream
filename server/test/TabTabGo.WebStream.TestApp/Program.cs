@@ -8,7 +8,6 @@ using TabTabGo.WebStream.Notification.EFCore;
 using TabTabGo.WebStream.Services.EventHandlersServices;
 using TabTabGo.WebStream.SignalR.Hub;
 using TabTabGo.WebStream.TestApp;
-using TabTabGo.WebStream.AMQP.Extensions.Builders;
 using TabTabGo.WebStream.Services.Contract;
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddEndpointsApiExplorer();
@@ -52,13 +51,6 @@ builder.Services.AddSignalR(s => s.EnableDetailedErrors = true);
 
 
 
-
-// AMQP settings (host, user, password, queue) come from configuration (user-secrets), never from source.
-var amqpOptions = builder.Configuration.GetSection("WebStream:Amqp").Get<TabTabGo.WebStream.AMQP.Options.AMQPOptions>();
-if (amqpOptions is not null)
-{
-    builder.Services.Add_TTG_AMPQ_RedirectedEventsConsumer(amqpOptions); //recive redirected messages
-}
 
 builder.Services.AddWebStream(builder =>
 {
