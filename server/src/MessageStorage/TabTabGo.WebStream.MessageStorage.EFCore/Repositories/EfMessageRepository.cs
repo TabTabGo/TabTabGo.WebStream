@@ -3,7 +3,7 @@ using System.Linq.Expressions;
 using TabTabGo.Core.Models;
 using TabTabGo.WebStream.MessageStorage.Entites;
 using TabTabGo.WebStream.MessageStorage.Repository;
-using TabTabGo.WebStream.MessageStorage;
+using TabTabGo.WebStream.MessageStorage.EFCore.Internal;
 using TabTabGo.WebStream.Model;
 namespace TabTabGo.WebStream.MessageStorage.EFCore.Repositories
 {
@@ -12,13 +12,11 @@ namespace TabTabGo.WebStream.MessageStorage.EFCore.Repositories
     { 
         public Task<PageList<WebStreamStorageMessage>> GetPageListAsync(List<Expression<Func<WebStreamStorageMessage, bool>>> criteria, string orderBy, bool isDesc, int pageSize, int pageNumber, CancellationToken cancellationToken = default)
         {
-            IQueryable<WebStreamStorageMessage> query = _dbContext.Set<WebStreamStorageMessage>().ApplyCriteria(criteria);
-            return new PageingListBuilder<WebStreamStorageMessage>(query, pageNumber, pageSize, orderBy, isDesc).BuildWithFullCountAsync(cancellationToken);
+            return Pager.PageAsync(_dbContext.Set<WebStreamStorageMessage>(), criteria, orderBy, isDesc, pageSize, pageNumber, cancellationToken);
         } 
         public PageList<WebStreamStorageMessage> GetPageList(List<Expression<Func<WebStreamStorageMessage, bool>>> criteria, string orderBy, bool isDesc, int pageSize, int pageNumber)
         {
-            IQueryable<WebStreamStorageMessage> query = _dbContext.Set<WebStreamStorageMessage>().ApplyCriteria(criteria);
-            return new PageingListBuilder<WebStreamStorageMessage>(query, pageNumber, pageSize, orderBy, isDesc).BuildWithFullCount();
+            return Pager.Page(_dbContext.Set<WebStreamStorageMessage>(), criteria, orderBy, isDesc, pageSize, pageNumber);
         } 
         public List<WebStreamStorageMessage> GetByUserId(UserIdData userId)
         {

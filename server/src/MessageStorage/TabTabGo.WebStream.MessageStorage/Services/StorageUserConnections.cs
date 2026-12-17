@@ -5,14 +5,12 @@ using TabTabGo.WebStream.Services.Contract;
 
 namespace TabTabGo.WebStream.MessageStorage.Services
 {
-    public class StorageUserConnections : IUserConnections
+    internal sealed class StorageUserConnections : IUserConnections
     {
-        private readonly IUnitOfWork _unitOfWork;
         private readonly IUserConnectionRepository _userConnectionRepository;
 
-        public StorageUserConnections(IUnitOfWork unitOfWork, IUserConnectionRepository userConnectionRepository)
+        public StorageUserConnections(IUserConnectionRepository userConnectionRepository)
         {
-            _unitOfWork = unitOfWork;
             _userConnectionRepository = userConnectionRepository;
         }
 

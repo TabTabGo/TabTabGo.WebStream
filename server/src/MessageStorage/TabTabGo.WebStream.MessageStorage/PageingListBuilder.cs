@@ -22,6 +22,7 @@ namespace TabTabGo.WebStream.MessageStorage
 
         }
     }
+    [Obsolete("Use the pager of the EF Core package through the repositories. Removed in the next major.")]
     public class PageingListBuilder<T> where T : class
     {
         protected readonly bool NeedOrder;

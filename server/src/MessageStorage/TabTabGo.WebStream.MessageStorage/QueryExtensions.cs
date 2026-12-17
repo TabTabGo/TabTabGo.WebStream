@@ -4,6 +4,7 @@ using System.Linq.Expressions;
 
 namespace TabTabGo.WebStream.MessageStorage
 {
+    [Obsolete("Use the repositories. Removed in the next major.")]
     public static class QueryExtensions
     {
         public static IQueryable<T> ApplyCriteria<T>(this IQueryable<T> query, List<Expression<Func<T, bool>>> criteria)

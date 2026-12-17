@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 using TabTabGo.Core.Data;
 using TabTabGo.WebStream.Extensions;
-using TabTabGo.WebStream.MessageStorage.Builders;
 using TabTabGo.WebStream.Notification.API.APIs;
 using TabTabGo.WebStream.Notification.EFCore;
 using TabTabGo.WebStream.Services.EventHandlersServices;
@@ -85,9 +84,8 @@ builder.Services.AddWebStream(builder =>
         })
         .LogAllRecevedMessages();
     });
-    builder.UseEFCore();
     builder.SetupIPushEvent(s => s.AddSignalR<Guid, Guid>().LogAllOutMessages());
-    builder.SetupIConnectionManager(s => s.AddConnectionToStorage().AddSignalR<Guid, Guid>());
+    builder.SetupIConnectionManager(s => s.AddSignalR<Guid, Guid>());
 });
 
 var app = builder.Build();

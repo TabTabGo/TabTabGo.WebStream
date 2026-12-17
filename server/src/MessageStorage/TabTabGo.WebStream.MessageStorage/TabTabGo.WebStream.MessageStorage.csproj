@@ -8,4 +8,9 @@
 	<ItemGroup>
 		<ProjectReference Include="..\..\TabTabGo.WebStream\TabTabGo.WebStream.csproj" />
 	</ItemGroup>
+	<ItemGroup>
+		<InternalsVisibleTo Include="TabTabGo.WebStream.MessageStorage.Tests" />
+		<InternalsVisibleTo Include="TabTabGo.WebStream.MessageStorage.EFCore" />
+		<InternalsVisibleTo Include="TabTabGo.WebStream.MessageStorage.EFCore.Tests" />
+	</ItemGroup>
 </Project>
