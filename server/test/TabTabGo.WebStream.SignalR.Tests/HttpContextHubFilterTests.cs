@@ -40,9 +40,7 @@ public class HttpContextHubFilterTests
     public async Task Filter_SetsTheConnectRequestAroundEveryCall()
     {
         var accessor = new HttpContextAccessor();
-        var previous = new DefaultHttpContext();
         var connectRequest = new DefaultHttpContext();
-        accessor.HttpContext = previous;
         var caller = Caller(connectRequest);
         var seen = new List<HttpContext?>();
         var filter = Filter(accessor);
@@ -66,6 +64,26 @@ public class HttpContextHubFilterTests
 
         Assert.Equal(3, seen.Count);
         Assert.All(seen, request => Assert.Same(connectRequest, request));
+    }
+
+    [Fact]
+    public async Task Filter_AccessorAlreadySet_LeavesItUntouched()
+    {
+        // WebSockets: the accessor already holds the connect request of the flow; replacing it would null the holder on restore
+        var accessor = new HttpContextAccessor();
+        var current = new DefaultHttpContext();
+        accessor.HttpContext = current;
+        var caller = Caller(new DefaultHttpContext());
+        var seen = new List<HttpContext?>();
+
+        await Filter(accessor).OnConnectedAsync(Lifetime(caller.Object), _ =>
+        {
+            seen.Add(accessor.HttpContext);
+            return Task.CompletedTask;
+        });
+
+        Assert.Same(current, Assert.Single(seen));
+        Assert.Same(current, accessor.HttpContext);
     }
 
     [Fact]
