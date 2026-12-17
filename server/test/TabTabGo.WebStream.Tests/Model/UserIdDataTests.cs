@@ -46,8 +46,8 @@ public class UserIdDataTests
     public void UserIdData_NullTenant_NormalisedToEmpty()
     {
         // justified: a hub identity can carry no tenant; the null reaches From from a nullable claim
-        var viaFrom = UserIdData.From("u1", null!);
-        var viaSetter = new UserIdData { UserId = "u1", TenantId = null! };
+        var viaFrom = UserIdData.From("u1", null);
+        var viaSetter = new UserIdData { UserId = "u1", TenantId = null };
 
         Assert.Equal(string.Empty, viaFrom.TenantId);
         Assert.Equal(string.Empty, viaSetter.TenantId);

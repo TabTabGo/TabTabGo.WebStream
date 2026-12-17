@@ -11,6 +11,7 @@ namespace TabTabGo.WebStream.Model
         private string _tenantId = string.Empty;
 
         /// <summary>The tenant of the user; never <c>null</c>, a missing tenant is <see cref="string.Empty"/>.</summary>
+        [System.Diagnostics.CodeAnalysis.AllowNull]
         public string TenantId
         {
             get => _tenantId;
@@ -19,7 +20,7 @@ namespace TabTabGo.WebStream.Model
 
         public string UserId { get; set; } = string.Empty;
 
-        public static UserIdData From(string userId, string tenantId)
+        public static UserIdData From(string userId, string? tenantId)
         {
             return new UserIdData { TenantId = tenantId, UserId = userId };
         }

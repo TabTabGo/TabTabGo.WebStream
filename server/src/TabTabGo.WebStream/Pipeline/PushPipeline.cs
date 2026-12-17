@@ -17,16 +17,19 @@ internal sealed class PushPipeline(IEnumerable<IPushEvent> steps) : IPushEvent
     private readonly CompositePushEvent _steps = new(steps);
 
     public Task PushAsync(IEnumerable<string> connectionIds, WebStreamMessage message, CancellationToken cancellationToken = default) =>
-        Run(message, () => _steps.PushAsync(connectionIds, message, cancellationToken));
+        Run(message, () => _steps.PushAsync(Materialize(connectionIds), message, cancellationToken));
 
     public Task PushAsync(string connectionId, WebStreamMessage message, CancellationToken cancellationToken = default) =>
         Run(message, () => _steps.PushAsync(connectionId, message, cancellationToken));
 
     public Task PushToUserAsync(IEnumerable<UserIdData> userIds, WebStreamMessage message, CancellationToken cancellationToken = default) =>
-        Run(message, () => _steps.PushToUserAsync(userIds, message, cancellationToken));
+        Run(message, () => _steps.PushToUserAsync(Materialize(userIds), message, cancellationToken));
 
     public Task PushToUserAsync(UserIdData userId, WebStreamMessage message, CancellationToken cancellationToken = default) =>
         Run(message, () => _steps.PushToUserAsync(userId, message, cancellationToken));
+
+    // Lazy sequences are read once, here, so logging and every step see the same targets.
+    private static List<T> Materialize<T>(IEnumerable<T> targets) => targets.ToList();
 
     private static async Task Run(WebStreamMessage message, Func<Task> push)
     {
