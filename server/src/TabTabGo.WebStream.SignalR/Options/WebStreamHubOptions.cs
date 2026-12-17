@@ -23,10 +23,13 @@ public class WebStreamHubOptions
     public int MaxReceiveMessageBytes { get; set; } = 32_768;
 
     /// <summary>
-    /// Stores <c>Host</c>, <c>UserAgent</c> and <c>RemoteIp</c> with the connection. Forwarded-for headers sent by the client
-    /// are never stored; <c>RemoteIp</c> honours the host's forwarded-headers middleware.
+    /// Stores <c>Host</c>, <c>UserAgent</c> and <c>RemoteIp</c> with the connection. Off by default: these values are personal
+    /// data, so they are collected and stored only when the host opts in (<c>WebStream:Hub:CaptureConnectionMetadata</c>). A
+    /// stored row is removed when the connection disconnects; a row left by a lost disconnect is removed by
+    /// <c>IUserConnectionMaintenance.PurgeConnectionsAsync</c>. Forwarded-for headers sent by the client are never stored;
+    /// <c>RemoteIp</c> honours the host's forwarded-headers middleware.
     /// </summary>
-    public bool CaptureConnectionMetadata { get; set; } = true;
+    public bool CaptureConnectionMetadata { get; set; }
 
     /// <summary>Sends a <c>HandShake</c> message to a client when it connects or reconnects. Off by default.</summary>
     public bool SendHandshake { get; set; }
