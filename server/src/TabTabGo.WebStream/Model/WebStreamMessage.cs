@@ -1,13 +1,20 @@
 ﻿using System;
+using System.Text.Json.Serialization;
 
 namespace TabTabGo.WebStream.Model
 {
     public class WebStreamMessage : ICloneable
     {
 
-        public Guid Id { set; get; }= Guid.NewGuid(); 
-        public WebStreamMessage(string eventName, object? data)
+        public Guid Id { set; get; }
+        public WebStreamMessage(string eventName, object? data) : this(Guid.NewGuid(), eventName, data)
         {
+        }
+
+        [JsonConstructor]
+        public WebStreamMessage(Guid id, string eventName, object? data)
+        {
+            this.Id = id;
             this.EventName = eventName;
             this.Data = data;
         }
@@ -17,7 +24,7 @@ namespace TabTabGo.WebStream.Model
         /// <summary>
         /// clone this message and cjange id and eventName
         /// <br/> this will return new message without change current message
-        /// </summary> 
+        /// </summary>
         public WebStreamMessage CreateNewEventFromData(string eventName)
         {
             return new WebStreamMessage(eventName, Data);
@@ -25,7 +32,7 @@ namespace TabTabGo.WebStream.Model
         /// <summary>
         /// clone this message and change id and data
         /// <br/> this will return new message without change current message
-        /// </summary> 
+        /// </summary>
         public WebStreamMessage CreateMessageWithData(object? data)
         {
             return new WebStreamMessage(EventName, data);
@@ -33,7 +40,7 @@ namespace TabTabGo.WebStream.Model
 
         /// <summary>
         /// clone  this message with new Id
-        /// </summary> 
+        /// </summary>
         public WebStreamMessage Clone()
         {
             return new WebStreamMessage(EventName, Data);

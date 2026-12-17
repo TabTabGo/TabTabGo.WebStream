@@ -9,10 +9,11 @@ using TabTabGo.WebStream.Services.Contract;
 
 namespace TabTabGo.WebStream.Services.PushEventsServices
 {
-    internal class LogPushEvents(ILogger<IPushEvent> logger) : IPushEvent
+    internal class LogPushEvents(ILogger logger, bool logPayloads = false) : IPushEvent
     {
         public Task PushAsync(IEnumerable<string> connectionIds, WebStreamMessage message, CancellationToken cancellationToken = default)
         {
+            _ = logPayloads;
             logger.LogInformation("pushing message to devices of connections  {@connectionIds} {@message}", connectionIds, message);
             return Task.CompletedTask;
         }

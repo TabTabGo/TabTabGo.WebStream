@@ -8,4 +8,8 @@
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="TabTabGo.WebStream.Tests" />
+  </ItemGroup>
+
 </Project>
