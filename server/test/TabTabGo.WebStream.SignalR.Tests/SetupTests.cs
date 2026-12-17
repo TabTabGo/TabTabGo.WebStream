@@ -51,7 +51,7 @@ public class SetupTests
         Assert.False(options.AllowAnonymous);
         Assert.Null(options.AuthorizationPolicy);
         Assert.Equal(32_768, options.MaxReceiveMessageBytes);
-        Assert.True(options.CaptureConnectionMetadata);
+        Assert.False(options.CaptureConnectionMetadata); // owner Q-R5-1: personal data is opt-in
         Assert.False(options.SendHandshake);
     }
 

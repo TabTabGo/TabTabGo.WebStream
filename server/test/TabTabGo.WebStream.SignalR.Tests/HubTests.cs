@@ -59,6 +59,7 @@ public class HubTests
     public async Task OnConnected_MetadataAreStrings()
     {
         var harness = new HubHarness();
+        harness.Options.CaptureConnectionMetadata = true; // opt in: the default stores nothing
 
         await harness.Hub().OnConnectedAsync();
 
@@ -72,6 +73,7 @@ public class HubTests
     public async Task OnConnected_SpoofedForwardedFor_NotStored()
     {
         var harness = new HubHarness();
+        harness.Options.CaptureConnectionMetadata = true; // opt in: the default stores nothing
         harness.Http!.Request.Headers["X-Forwarded-For"] = "6.6.6.6";
         harness.Http.Request.Headers["X-Real-IP"] = "7.7.7.7";
 
@@ -91,6 +93,18 @@ public class HubTests
 
         var connection = Assert.Single(harness.Inbound.Connected);
         Assert.Null(connection.Metadata);
+        Assert.NotNull(connection.User);
+    }
+
+    [Fact]
+    public async Task CaptureConnectionMetadata_Default_StoresNoMetadata()
+    {
+        var harness = new HubHarness(); // default options: no IP address, user agent or host is collected, so none is stored
+
+        await harness.Hub().OnConnectedAsync();
+
+        var connection = Assert.Single(harness.Inbound.Connected);
+        Assert.True(connection.Metadata is null or { Count: 0 });
         Assert.NotNull(connection.User);
     }
 
