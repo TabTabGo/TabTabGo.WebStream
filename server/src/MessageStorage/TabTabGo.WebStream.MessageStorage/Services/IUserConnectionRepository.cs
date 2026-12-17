@@ -7,11 +7,26 @@ using TabTabGo.WebStream.Model;
 
 namespace TabTabGo.WebStream.MessageStorage.Services
 {
+    /// <summary>
+    /// Reads and writes the stored connections of users.
+    /// </summary>
     public interface IUserConnectionRepository : TabTabGo.Core.Data.IGenericRepository<UserConnection, Guid>
     {
+        /// <summary>
+        /// Gets the rows of the user.
+        /// </summary>
         List<UserConnection> GetByUserId(UserIdData userId);
+        /// <summary>
+        /// Gets the stored connection with the given connection id, or <c>null</c>.
+        /// </summary>
         UserConnection? GetByConnectionId(string connectionId);
+        /// <summary>
+        /// Gets the rows of the user.
+        /// </summary>
         Task<List<UserConnection>> GetByUserIdAsync(UserIdData userId, CancellationToken cancellationToken = default);
+        /// <summary>
+        /// Gets the stored connection with the given connection id, or <c>null</c>.
+        /// </summary>
         Task<UserConnection?> GetByConnectionIdAsync(string connectionId, CancellationToken cancellationToken = default);
 
         /// <summary>

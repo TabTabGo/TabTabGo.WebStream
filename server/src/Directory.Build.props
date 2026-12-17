@@ -14,7 +14,8 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <IsPackable>true</IsPackable>
 
-    <!-- XML docs are switched on in slice A9. -->
+    <!-- XML docs on every public member; a missing one fails the build (CS1591 under -warnaserror). -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>

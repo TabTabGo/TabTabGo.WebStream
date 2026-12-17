@@ -5,6 +5,9 @@ using TabTabGo.WebStream.Model;
 
 namespace TabTabGo.WebStream.Services.Contract
 {
+    /// <summary>
+    /// Finds the open connections of users.
+    /// </summary>
     public interface IUserConnections
     {
 
@@ -54,7 +57,13 @@ namespace TabTabGo.WebStream.Services.Contract
         /// <returns>List Users Ids </returns>
         Task<List<UserIdData>> GetUsersIdsByConnectionIdsAsync(IEnumerable<string> connectionIds, CancellationToken cancellationToken = default);
         
+        /// <summary>
+        /// Gets the connection ids of the users.
+        /// </summary>
         List<string> GetUsersConnections(IEnumerable<UserIdData> userIds);
+        /// <summary>
+        /// Gets the connection ids of the users.
+        /// </summary>
         Task<List<string>> GetUsersConnectionsAsync(IEnumerable<UserIdData> userIds, CancellationToken cancellationToken = default);
 
     }

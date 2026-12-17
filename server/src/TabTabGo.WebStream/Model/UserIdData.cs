@@ -18,8 +18,14 @@ namespace TabTabGo.WebStream.Model
             set => _tenantId = value ?? string.Empty;
         }
 
+        /// <summary>
+        /// The id of the user.
+        /// </summary>
         public string UserId { get; set; } = string.Empty;
 
+        /// <summary>
+        /// Creates the key of a user; a missing tenant becomes the empty string.
+        /// </summary>
         public static UserIdData From(string userId, string? tenantId)
         {
             return new UserIdData { TenantId = tenantId, UserId = userId };

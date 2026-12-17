@@ -9,6 +9,9 @@ namespace TabTabGo.WebStream.Services.Contract
     /// </summary>
     public interface IReceiveEvent
     {
+        /// <summary>
+        /// Handles an event received from a client.
+        /// </summary>
         Task OnEventReceived(UserIdData userId, WebStreamMessage message);
 
         /// <summary>

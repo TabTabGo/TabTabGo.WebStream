@@ -23,6 +23,7 @@ namespace TabTabGo.WebStream.NotificationStorage.Services
         TimeProvider timeProvider)
         : ISendNotification
     {
+        /// <inheritdoc/>
         public async Task SendNotification(IEnumerable<UserIdData> userIds, object data,
             CancellationToken cancellationToken = default)
         {
@@ -35,6 +36,7 @@ namespace TabTabGo.WebStream.NotificationStorage.Services
             await Send(recipients, data, cancellationToken);
         }
 
+        /// <inheritdoc/>
         public Task SendNotification(UserIdData userId, object data, CancellationToken cancellationToken = default) =>
             userId is null ? Task.CompletedTask : Send([userId], data, cancellationToken);
 

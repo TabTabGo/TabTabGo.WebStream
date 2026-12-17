@@ -24,6 +24,7 @@ namespace TabTabGo.WebStream.SignalR.Hub
 
         private static readonly object Anonymous = new();
 
+        /// <inheritdoc/>
         public override async Task OnConnectedAsync()
         {
             await base.OnConnectedAsync();
@@ -38,6 +39,7 @@ namespace TabTabGo.WebStream.SignalR.Hub
             await inbound.ConnectedAsync(connection, Context.ConnectionAborted);
         }
 
+        /// <inheritdoc/>
         public override async Task OnDisconnectedAsync(Exception? exception)
         {
             if (exception is not null)

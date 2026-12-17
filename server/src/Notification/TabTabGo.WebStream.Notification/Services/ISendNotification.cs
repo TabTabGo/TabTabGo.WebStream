@@ -7,8 +7,7 @@ namespace TabTabGo.WebStream.Notification.Services
 {
 
     /// <summary>
-    /// this interface is used to send notification to user  on "SendNotification" Event and save message to notification database <br/>
-  
+    /// Sends a notification to users on the <c>SendNotification</c> event and saves it in the notification database.
     /// </summary>
     public interface ISendNotification
     {

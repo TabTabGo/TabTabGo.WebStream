@@ -90,6 +90,7 @@ namespace TabTabGo.WebStream.Notification.Services
             return criteria;
         }
 
+        /// <inheritdoc/>
         public async Task<PageList<NotificationUser>> GetUserNotifications(UserIdData userId,
             UserNotificationFilter filters, TabTabGo.Core.ViewModels.PagingOptionRequest pagingParameters,
             CancellationToken cancellationToken = default)
@@ -121,10 +122,12 @@ namespace TabTabGo.WebStream.Notification.Services
             return await notificationUserRepository.GetPageListAsync(criteria, sortKey, isDesc, pageSize, pageNumber, cancellationToken);
         }
 
+        /// <inheritdoc/>
         public Task ReadAllNotifications(UserIdData userId, CancellationToken cancellationToken = default) =>
             notificationUserRepository.UpdateAllUnreadNotificationsAsync(
                 userId, NotificationUserStatus.Read, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
 
+        /// <inheritdoc/>
         public Task ReadNotification(NotificationUser notificationUser, CancellationToken cancellationToken = default)
         {
             if (notificationUser.Status == NotificationUserStatus.Read)

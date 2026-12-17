@@ -9,6 +9,9 @@ using TabTabGo.WebStream.Model;
 
 namespace TabTabGo.WebStream.MessageStorage.Repository
 {
+    /// <summary>
+    /// Reads and writes stored messages.
+    /// </summary>
     public interface IMessageRepository  :TabTabGo.Core.Data.IGenericRepository<WebStreamStorageMessage, Guid>
     { 
         /// <summary>
@@ -24,9 +27,21 @@ namespace TabTabGo.WebStream.MessageStorage.Repository
             }
         }
 
+        /// <summary>
+        /// Gets the rows of the user.
+        /// </summary>
         List<WebStreamStorageMessage> GetByUserId(UserIdData userId);   
+        /// <summary>
+        /// Gets the rows of the user.
+        /// </summary>
         Task<List<WebStreamStorageMessage>> GetByUserIdAsync(UserIdData userId, CancellationToken cancellationToken = default);  
+        /// <summary>
+        /// Gets one page of the rows that match every criterion, in the given order.
+        /// </summary>
         Task<PageList<WebStreamStorageMessage>> GetPageListAsync(List<Expression<Func<WebStreamStorageMessage, bool>>> criteria, string orderBy, bool isDesc, int pageSize, int pageNumber, CancellationToken cancellationToken = default);
+        /// <summary>
+        /// Gets one page of the rows that match every criterion, in the given order.
+        /// </summary>
         PageList<WebStreamStorageMessage> GetPageList(List<Expression<Func<WebStreamStorageMessage, bool>>> criteria, string orderBy, bool isDesc, int pageSize, int pageNumber); 
     }
 }

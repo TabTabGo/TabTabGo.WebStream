@@ -5,8 +5,14 @@ using TabTabGo.WebStream.MessageStorage.Entites;
 
 namespace TabTabGo.WebStream.MessageStorage.EFCore.Mappers
 {
+    /// <summary>
+    /// Maps <see cref="UserConnection"/> to its table.
+    /// </summary>
     public static class UserConnectionDataMapper
     {
+        /// <summary>
+        /// Maps the entity to its table.
+        /// </summary>
         public static void DataMapperBuilder(this EntityTypeBuilder<UserConnection> builder)
         {
             builder.ToTable("user_connections");

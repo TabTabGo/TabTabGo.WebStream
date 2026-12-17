@@ -6,8 +6,12 @@ using TabTabGo.WebStream.MessageStorage.Entites;
 
 namespace TabTabGo.WebStream.MessageStorage.EFCore.Mappers
 {
+    /// <summary>
+    /// Maps <see cref="WebStreamStorageMessage"/> to its table.
+    /// </summary>
     public class WebStreamStorageMessageMapper : IEntityTypeConfiguration<WebStreamStorageMessage>
     {
+        /// <inheritdoc/>
         public void Configure(EntityTypeBuilder<WebStreamStorageMessage> builder)
         {
             builder.ToTable("stream_messages");

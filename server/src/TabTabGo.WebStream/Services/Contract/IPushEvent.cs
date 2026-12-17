@@ -12,9 +12,21 @@ namespace TabTabGo.WebStream.Services.Contract
     /// </summary>
     public interface IPushEvent
     {
+        /// <summary>
+        /// Pushes the message to the given connections.
+        /// </summary>
         Task PushAsync(IEnumerable<string> connectionIds, Model.WebStreamMessage message, CancellationToken cancellationToken = default);
+        /// <summary>
+        /// Pushes the message to one connection.
+        /// </summary>
         Task PushAsync(string connectionId, Model.WebStreamMessage message, CancellationToken cancellationToken = default); 
+        /// <summary>
+        /// Pushes the message to every connection of each of the users.
+        /// </summary>
         Task PushToUserAsync(IEnumerable<UserIdData> userIds, Model.WebStreamMessage message, CancellationToken cancellationToken = default);
+        /// <summary>
+        /// Pushes the message to every connection of the user.
+        /// </summary>
         Task PushToUserAsync(UserIdData userId, Model.WebStreamMessage message, CancellationToken cancellationToken = default); 
     }
 }

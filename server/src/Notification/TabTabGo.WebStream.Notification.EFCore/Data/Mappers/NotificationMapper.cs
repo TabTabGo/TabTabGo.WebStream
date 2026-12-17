@@ -11,8 +11,14 @@ using TabTabGo.WebStream.Notification.Entities;
 
 namespace TabTabGo.WebStream.Notification.EFCore.Mappers
 {
+    /// <summary>
+    /// Maps <see cref="NotificationMessage"/> to its table.
+    /// </summary>
     public static class NotificationDataMapper
     {
+        /// <summary>
+        /// Maps the entity to its table.
+        /// </summary>
         public static void DataMapperBuilder(this EntityTypeBuilder<NotificationMessage> builder)
         {
             builder.ToTable("notifications");
