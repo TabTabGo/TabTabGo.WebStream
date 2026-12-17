@@ -70,6 +70,24 @@ def check_tag(tag: str, props_text: str, branches_text: str) -> Tag:
     return parsed
 
 
+# A package that is not the named adapter must not depend on the transport it hosts (FR-21, spec 8.2). Prefix -> the only package id
+# allowed to depend on it; None means no package may.
+TRANSPORT_DEPENDENCIES = {
+    "TabTabGo.WebStream.SignalR": "TabTabGo.WebStream.SignalR",
+    "Azure.Messaging.WebPubSub": "TabTabGo.WebStream.AzureWebPubSub",
+    "Microsoft.Azure.WebPubSub": "TabTabGo.WebStream.AzureWebPubSub",
+    "AWSSDK.": "TabTabGo.WebStream.AwsApiGateway",
+    "Microsoft.Azure.SignalR": None,  # the Azure SignalR Service SDK belongs to the host, never to this library
+}
+
+
+def check_transport_dependencies(package_id: str, nuspec: str) -> None:
+    for dependency in re.findall(r'<dependency\s+id="([^"]+)"', nuspec):
+        for prefix, owner in TRANSPORT_DEPENDENCIES.items():
+            if dependency.startswith(prefix) and dependency != package_id and owner != package_id:
+                raise ReleaseError(f"{package_id} depends on {dependency}; only {owner or 'no package'} may")
+
+
 def check_packages(out_dir: pathlib.Path, expected_ids, version: str, tfm: str) -> None:
     out_dir = pathlib.Path(out_dir)
     expected_ids = list(expected_ids)
@@ -86,6 +104,7 @@ def check_packages(out_dir: pathlib.Path, expected_ids, version: str, tfm: str) 
         with zipfile.ZipFile(path) as z:
             names = z.namelist()
             nuspec = z.read(f"{package_id}.nuspec").decode("utf-8") if f"{package_id}.nuspec" in names else ""
+        check_transport_dependencies(package_id, nuspec)
         if f"<version>{version}</version>" not in nuspec:
             raise ReleaseError(f"{path} has the wrong version")
         if not any(n.startswith(f"lib/{tfm}/") for n in names):
@@ -154,7 +173,7 @@ def main(argv=None) -> int:
     p = sub.add_parser("packages")
     p.add_argument("--dir", required=True)
     p.add_argument("--expected", required=True, help="space-separated package ids")
-    p.add_argument("--version", required=True)
+    p.add_argument("--version", help="default: <Version> of --props")
     p.add_argument("--tfm", help="default: <TargetFramework> of --props")
     p.add_argument("--props", default="Directory.Build.props")
     a = sub.add_parser("audit")
@@ -178,8 +197,10 @@ def main(argv=None) -> int:
             result = check_tag(args.tag, pathlib.Path(args.props).read_text(), args.branches)
             print(f"version={result.version}")
         else:
-            tfm = args.tfm or _property(pathlib.Path(args.props).read_text(), "TargetFramework")
-            check_packages(pathlib.Path(args.dir), args.expected.split(), args.version, tfm)
+            props_path = pathlib.Path(args.props)
+            tfm = args.tfm or _property(props_path.read_text(), "TargetFramework")
+            version = args.version or _property(props_path.read_text(), "Version")
+            check_packages(pathlib.Path(args.dir), args.expected.split(), version, tfm)
     except ReleaseError as error:
         print(f"::error::{error}", file=sys.stderr)
         return 1

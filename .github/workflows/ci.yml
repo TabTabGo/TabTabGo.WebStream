@@ -53,10 +53,8 @@ jobs:
       - name: Test with coverage
         run: dotnet test server/TabTabGo.WebStream.sln -c Release --no-build --collect:"XPlat Code Coverage" --results-directory coverage
 
-      # enforced from A9 (continue-on-error until then)
       - name: Coverage gate (line 85 / branch 75)
         if: matrix.os == 'ubuntu-latest'
-        continue-on-error: true
         run: python3 scripts/coverage-gate.py coverage
 
       - name: Upload test results
@@ -81,6 +79,12 @@ jobs:
 
       - name: Pack (dry run; package validation and NU5104 run, nothing is pushed)
         run: dotnet pack server/TabTabGo.WebStream.sln -c Release --no-build -o out
+
+      - name: Verify the package set (ids, README, icon, and that only the SignalR package depends on SignalR)
+        if: matrix.os == 'ubuntu-latest'
+        run: python3 scripts/release_verify.py packages --dir out --props server/Directory.Build.props --expected "${EXPECTED_PACKAGES}"
+        env:
+          EXPECTED_PACKAGES: 'TabTabGo.WebStream TabTabGo.WebStream.SignalR TabTabGo.WebStream.MessageStorage TabTabGo.WebStream.MessageStorage.EFCore TabTabGo.WebStream.Notification TabTabGo.WebStream.Notification.EFCore TabTabGo.WebStream.Notification.API TabTabGo.WebStream.AMQP'
 
   secret-scan:
     name: secret-scan
@@ -113,8 +117,8 @@ jobs:
 
       - name: Scan the commits of this change
         run: |
-          # Never scan the whole history: public history holds already-reported (owner-rotated) leaks. A new branch or a
-          # manual run scans what this branch adds on top of master.
+          # The whole history was scanned once by the owner (2026-12-17, no leaks). From then on each change is scanned on its own:
+          # a pull request or push scans its commits, a new branch or a manual run scans what the branch adds on top of master.
           zeros='0000000000000000000000000000000000000000'
           base="$(git merge-base origin/master "$HEAD_SHA")"
           case "$EVENT_NAME" in
