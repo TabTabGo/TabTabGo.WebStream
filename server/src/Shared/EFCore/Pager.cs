@@ -83,7 +83,10 @@ internal static class Pager
                 : Apply(ordered, nameof(Queryable.ThenBy), parameter, idBody);
         }
 
-        return (ordered ?? query).Skip((pageNumber - 1) * pageSize).Take(pageSize);
+        // the offset is an int in the provider: a page beyond it is the caller's error, not an overflow
+        var offset = (long)(pageNumber - 1) * pageSize;
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(offset, int.MaxValue, nameof(pageNumber));
+        return (ordered ?? query).Skip((int)offset).Take(pageSize);
     }
 
     private static IOrderedQueryable<T> Apply<T>(IQueryable<T> query, string method, ParameterExpression parameter, Expression body)
