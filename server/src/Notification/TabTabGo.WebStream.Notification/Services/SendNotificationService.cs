@@ -19,7 +19,8 @@ namespace TabTabGo.WebStream.NotificationStorage.Services
         IPushEvent pushEvent,
         INotificationUnitOfWork unitOfWork,
         INotificationRepository notifications,
-        INotificationUserRepository users)
+        INotificationUserRepository users,
+        TimeProvider? timeProvider = null)
         : ISendNotification
     {
         public async Task SendNotification(IEnumerable<UserIdData> userIds, object data,
@@ -40,6 +41,7 @@ namespace TabTabGo.WebStream.NotificationStorage.Services
         // persist first (one save), then push: a client never receives an id that was not saved (WS-64)
         private async Task Send(List<UserIdData> recipients, object data, CancellationToken cancellationToken)
         {
+            _ = timeProvider; // TODO: red stub for R-26
             var currentDateTime = DateTime.UtcNow;
             var notification = new NotificationMessage
             {

@@ -138,4 +138,18 @@ public class SendNotificationServiceTests
 
         Assert.Empty(_journal);
     }
+
+    [Fact]
+    public async Task SendNotification_UsesTheInjectedClock()
+    {
+        var now = new DateTimeOffset(2026, 12, 17, 9, 30, 0, TimeSpan.Zero);
+        var service = new SendNotificationService(_push.Object, _unitOfWork.Object, _notifications.Object, _users.Object, new Microsoft.Extensions.Time.Testing.FakeTimeProvider(now));
+
+        await service.SendNotification([Alice, Bob], "x");
+        await service.SendNotification(Alice, "y");
+
+        Assert.All(_recipients, r => Assert.Equal(now.UtcDateTime, r.NotifiedDateTime));
+        var dto = Assert.IsType<NotificationMessageDto>(_pushed[0].Data);
+        Assert.Equal(now.UtcDateTime, dto.NotifiedDateTime);
+    }
 }
