@@ -20,6 +20,12 @@ internal sealed class WebStreamOptionsValidator(WebStreamRegistry registry, ISer
                 + "such as AddSignalR<TUserKey, TTenantKey>() on the builder returned by AddWebStream().");
         }
 
+        var maxLength = options.ClientEvents.MaxEventNameLength;
+        if (maxLength is < 1 or > 1024)
+        {
+            failures.Add($"WebStream:ClientEvents:MaxEventNameLength must be between 1 and 1024, it is {maxLength}.");
+        }
+
         var registered = registry.DeliveryTargets
             .Concat(registry.OriginSteps)
             .Concat(registry.ConnectionManagers)

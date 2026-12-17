@@ -9,4 +9,17 @@ public sealed record WebStreamConnection(
     string Transport,
     string ConnectionId,
     UserIdData? User,
-    IReadOnlyDictionary<string, object>? Metadata = null);
+    IReadOnlyDictionary<string, object>? Metadata = null)
+{
+    /// <summary>The transport name; never null or empty.</summary>
+    public string Transport { get; init; } = Required(Transport, nameof(Transport));
+
+    /// <summary>The connection id; never null or empty.</summary>
+    public string ConnectionId { get; init; } = Required(ConnectionId, nameof(ConnectionId));
+
+    private static string Required(string value, string name)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(value, name);
+        return value;
+    }
+}
