@@ -1,0 +1,51 @@
+using System.Diagnostics;
+using TabTabGo.WebStream.Diagnostics;
+using TabTabGo.WebStream.Model;
+using TabTabGo.WebStream.Services.Contract;
+using TabTabGo.WebStream.Services.PushEventsServices;
+
+namespace TabTabGo.WebStream.Pipeline;
+
+/// <summary>
+/// The <see cref="IPushEvent"/> of a host: push logging (when enabled), then the origin steps, then the delivery targets,
+/// one after the other in registration order. The first exception stops the push and propagates. Every push is one
+/// activity and one count, tagged with its outcome.
+/// </summary>
+/// <param name="steps">The steps already in run order.</param>
+internal sealed class PushPipeline(IEnumerable<IPushEvent> steps) : IPushEvent
+{
+    private readonly CompositePushEvent _steps = new(steps);
+
+    public Task PushAsync(IEnumerable<string> connectionIds, WebStreamMessage message, CancellationToken cancellationToken = default) =>
+        Run(message, () => _steps.PushAsync(connectionIds, message, cancellationToken));
+
+    public Task PushAsync(string connectionId, WebStreamMessage message, CancellationToken cancellationToken = default) =>
+        Run(message, () => _steps.PushAsync(connectionId, message, cancellationToken));
+
+    public Task PushToUserAsync(IEnumerable<UserIdData> userIds, WebStreamMessage message, CancellationToken cancellationToken = default) =>
+        Run(message, () => _steps.PushToUserAsync(userIds, message, cancellationToken));
+
+    public Task PushToUserAsync(UserIdData userId, WebStreamMessage message, CancellationToken cancellationToken = default) =>
+        Run(message, () => _steps.PushToUserAsync(userId, message, cancellationToken));
+
+    private static async Task Run(WebStreamMessage message, Func<Task> push)
+    {
+        using var activity = WebStreamTelemetry.Source.StartActivity("webstream.push");
+        activity?.SetTag("webstream.event_name", message.EventName);
+        var outcome = WebStreamTelemetry.OutcomeSuccess;
+        try
+        {
+            await push().ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            outcome = WebStreamTelemetry.OutcomeFailure;
+            activity?.SetStatus(ActivityStatusCode.Error, exception.GetType().Name);
+            throw;
+        }
+        finally
+        {
+            WebStreamTelemetry.PushCount.Add(1, new KeyValuePair<string, object?>(WebStreamTelemetry.OutcomeTag, outcome));
+        }
+    }
+}

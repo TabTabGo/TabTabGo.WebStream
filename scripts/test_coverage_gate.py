@@ -36,9 +36,9 @@ class CoverageGateTests(unittest.TestCase):
     def test_CloneUnderSrcParent_MergesAbsoluteRelativeAndWindowsPaths(self):
         # BL-20: with .index() the absolute path keyed on a clone path that contains /server/src/, so the file counted twice
         # (line 75 %, branch 50 % here instead of 100 %).
-        source = "server/src/TabTabGo.WebStream/Model/UserIdData.cs"
+        source = "src/TabTabGo.WebStream/Model/UserIdData.cs"
         result = self.gate(
-            report([(f"/home/dev/server/src/clone-v8/{source}", [(1, 1, None), (2, 0, "50% (1/2)")])]),
+            report([(f"/home/dev/src/clone-v8/server/{source}", [(1, 1, None), (2, 0, "50% (1/2)")])]),
             report([(source, [(2, 3, "100% (2/2)")])]),
             report([("D:\\a\\TabTabGo.WebStream\\TabTabGo.WebStream\\server\\src\\TabTabGo.WebStream\\Model\\UserIdData.cs",
                      [(1, 1, None)])]),

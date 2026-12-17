@@ -7,6 +7,7 @@ are merged per (file, line) across reports so the same source covered by several
 """
 import argparse
 import pathlib
+import re
 import sys
 import xml.etree.ElementTree as ET
 
@@ -16,19 +17,20 @@ parser.add_argument("--line", type=float, default=85.0)
 parser.add_argument("--branch", type=float, default=75.0)
 args = parser.parse_args()
 
+SOURCE_ROOT = re.compile(r"/src/(TabTabGo\.WebStream|MessageStorage/|Notification/)")
+
 lines = {}      # (file, number) -> hits
 branches = {}   # (file, number) -> (covered, total) maximum seen
 for report in pathlib.Path(args.results).rglob("coverage.cobertura*.xml"):
     for cls in ET.parse(report).getroot().iter("class"):
         filename = "/" + cls.get("filename", "").replace("\\", "/")
-        # Only this repository's own sources (coverlet.MTP also reports third-party assemblies such as Docker.DotNet, whose
-        # deterministic source paths also contain /src/).
-        if "/server/src/" not in filename:
+        # Only this repository's own sources (coverlet.MTP also reports third-party assemblies whose deterministic source paths
+        # also contain /src/). The report holds a path relative to server/ or an absolute one; either way the repository part
+        # starts at the LAST /src/<package folder>, so a clone whose own path contains /src/ still gets one key per file (BL-20).
+        found = list(SOURCE_ROOT.finditer(filename))
+        if not found:
             continue
-        # The same file can be reported with a relative or an absolute path (embedded-source assemblies): merge on the part
-        # from the LAST /server/src/ on, so a clone whose own path contains /server/src/ (for example
-        # ~/server/src/x) still gets one key per file (BL-20).
-        filename = filename[filename.rindex("/server/src/") + 1 :]
+        filename = filename[found[-1].start() + 1 :]
         # Test and TestKit sources are excluded on the repository-relative part, never on the clone's own path.
         if "Tests" in filename or "TestKit" in filename:
             continue
