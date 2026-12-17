@@ -15,7 +15,8 @@ namespace TabTabGo.WebStream.Model
         [JsonConstructor]
         public WebStreamMessage(Guid id, string eventName, object? data)
         {
-            this.Id = id;
+            // a payload without an id (every browser client event) must not share Guid.Empty (WS-104)
+            this.Id = id == Guid.Empty ? Guid.NewGuid() : id;
             this.EventName = eventName;
             this.Data = data;
         }
