@@ -1,5 +1,42 @@
 # TabTabGo.WebStream.Notification.EFCore
 
-TabTabGo WebStream: EF Core repositories and mappings for the notification inbox.
+The EF Core store of `TabTabGo.WebStream.Notification`, over your own `DbContext`.
 
-Source and documentation: https://github.com/TabTabGo/TabTabGo.WebStream
+Part of [TabTabGo.WebStream](https://github.com/TabTabGo/TabTabGo.WebStream). Setup, upgrade table and the security checklist are in the
+repository README.
+
+## Install
+
+```
+dotnet add package TabTabGo.WebStream.Notification.EFCore
+```
+
+## Setup
+
+```csharp
+services.AddWebStream(section).AddNotifications().UseEntityFrameworkCore<AppDbContext>();
+
+// AppDbContext
+protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.ApplyWebStreamNotifications();
+```
+
+## Settings
+
+None of its own; see `TabTabGo.WebStream.Notification`.
+
+## Public API
+
+| Member | What it does |
+|---|---|
+| `UseEntityFrameworkCore<TContext>()` | registers the two repositories and `INotificationUnitOfWork` over `TContext` |
+| `ModelBuilder.ApplyWebStreamNotifications()` | maps the notification tables |
+
+## Testing with it
+
+SQLite in memory with `EnsureCreated`; no migration is involved.
+
+## Limitations
+
+- **The migration is the host's.** The library ships none; generate your own after adding `ApplyWebStreamNotifications()`.
+- Every read and write is scoped by tenant and user inside the repositories.
+- `ReadAll` marks the unread rows of the caller in one set-based update.

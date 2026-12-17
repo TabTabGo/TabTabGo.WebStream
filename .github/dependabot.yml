@@ -1,0 +1,17 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: master
+    schedule:
+      interval: weekly
+  - package-ecosystem: nuget
+    directory: /server
+    target-branch: master
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: "Microsoft.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "TabTabGo.*"
+        update-types: ["version-update:semver-major"]
