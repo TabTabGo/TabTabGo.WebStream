@@ -34,10 +34,10 @@ push would be delivered twice.
 | `ConsumeAddress` | required with `Consume` | this instance's own queue or subscription; `{InstanceId}` is replaced |
 | `InstanceId` | required | unique per instance |
 | `Consume` | `true` | set to `false` on an instance that only publishes |
-| `MaxDeliveryAttempts` | `5` | a failed delivery is released until this count, then rejected |
+| `MaxDeliveryAttempts` | `5` | a failed delivery is settled as `modified` with delivery-failed (the broker counts it) until this count, then rejected |
 | `PrefetchCount` | `20` | credit |
 | `ReconnectMaxDelay`, `SendTimeout` | 30 s, 10 s | reconnect backoff 1 s up to this; publish timeout |
-| `SharedSecret` | none | **secret**; when set, bodies carry an HMAC-SHA256 in `ws-sig` and unsigned ones are refused |
+| `SharedSecret` | none | **secret, required outside Development** (the host fails at start without it, naming `WebStream:Amqp:SharedSecret`): `WebStream__Amqp__SharedSecret` from a secret store. Every body carries an HMAC-SHA256 in `ws-sig`; unsigned, wrongly signed, version 1 and stale messages are refused |
 
 ## Public API
 
@@ -55,7 +55,16 @@ The tests run an in-process AMQP 1.0 host (`ContainerHost`); no broker or Docker
 - **Topology and ACL are the host's.** One publish address and one queue per instance bound to it: on RabbitMQ a fanout exchange
   (`/exchanges/webstream.redirect`) and a queue per instance; on Azure Service Bus a topic with one subscription per instance. The library
   creates nothing, and **a broker ACL on the publish address is mandatory** (anyone who can publish there can push to your users).
-- **Delivery is at least once.** A message is accepted only after local delivery; a malformed body is rejected (dead-lettered when the broker has a
-  dead-letter queue); duplicates are dropped by message id within 10 minutes; a message from the same instance is accepted without delivery.
-- Wire: version 2 (System.Text.Json) is written; version 1 (Newtonsoft shape of 0.1.x) is still read. The `traceparent` and `tracestate` properties carry the trace.
+- **Delivery is at least once.** A message is accepted only after local delivery. A malformed body (bad JSON, a `null` user or connection, no target) is
+  rejected, dead-lettered when the broker has a dead-letter queue, and the consumer goes on with the next message. A failed local delivery is settled as
+  `modified` with delivery-failed, so the broker counts the attempt and the message is rejected after `MaxDeliveryAttempts`. Duplicates are dropped by
+  message id within 10 minutes; a message from the same instance is accepted without delivery.
+- **Forwarding is best effort.** When the broker cannot be reached the publish fails inside `AmqpPushRedirect`: it logs a Warning (instance, message id,
+  event name, never the payload), counts `webstream.amqp.publish.count` with outcome `failure`, and the push goes on, so local delivery always runs.
+  Clients on other instances miss that push until the broker is back: alert on the failure counter.
+- **Signing.** The signature covers the whole body, which includes `sentAt` (UTC, set by the publisher). A message older than 5 minutes, or without `sentAt`,
+  is rejected, so a captured message cannot be replayed later. Keep the clocks of the instances in sync.
+- Wire: version 2 (System.Text.Json) is written; version 1 (Newtonsoft shape of 0.1.x) is still read, but is refused once a secret is set (it has no signature).
+  The `traceparent` and `tracestate` properties carry the trace.
+- Both links use an idle time-out of 60 seconds, so a half-open connection closes and the consumer reconnects.
 - A broker that is down never blocks host start: the consumer retries in the background.

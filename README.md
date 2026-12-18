@@ -151,7 +151,7 @@ reaches any connection from any instance, so **never combine it with `AddAmqpRed
 - Restrict client events with `ClientEvents:AllowedEvents` (null or empty means any name) and keep `MaxEventNameLength` small.
 - `EnableDetailedErrors` stays off in production.
 - Push logging is off by default and holds no payload; `LogPayloads` can put personal data in your logs.
-- Put a broker ACL on the AMQP `PublishAddress`, and set `Amqp:SharedSecret` so bodies carry an HMAC.
+- Put a broker ACL on the AMQP `PublishAddress`. `Amqp:SharedSecret` is required outside Development: every body is signed and a message older than 5 minutes is refused.
 
 ## Protocol
 
@@ -166,8 +166,8 @@ all work.
 | server to client | `SendNotification` | `NotificationMessageDto`; the same id is returned by `GET notifications/{id}` |
 
 The AMQP body is UTF-8 JSON. Version 2 (written from 8.0.0, System.Text.Json) is
-`{ "v": 2, "origin": "<InstanceId>", "connectionIds"?: [], "users"?: [{ "tenantId", "userId" }], "message": { "id", "eventName", "data" } }`,
-with the W3C `traceparent` / `tracestate` and an optional `ws-sig` HMAC as application properties. The consumer still reads version 1.
+`{ "v": 2, "origin": "<InstanceId>", "sentAt": "<UTC>", "connectionIds"?: [], "users"?: [{ "tenantId", "userId" }], "message": { "id", "eventName", "data" } }`,
+with the W3C `traceparent` / `tracestate` and the `ws-sig` HMAC as application properties. The consumer still reads version 1.
 
 ## Operating notes
 
@@ -183,7 +183,7 @@ with the W3C `traceparent` / `tracestate` and an optional `ws-sig` HMAC as appli
   server-sent events the hub makes the connect request current around every hub call.
 - **`CaptureConnectionMetadata` is off.** When on, the IP address and user agent are personal data held while the connection is open
   (and until the purge when a disconnect is lost): decide a retention for them.
-- **The AMQP broker topology and ACL are the host's.** The library validates options and logs the addresses; it creates nothing.
+- **The AMQP broker topology and ACL are the host's.** The library validates options and logs the addresses; it creates nothing. Forwarding is best effort: when the broker is down the push still runs locally, and `webstream.amqp.publish.count` with outcome `failure` is the alert.
 
 ## Observability
 
