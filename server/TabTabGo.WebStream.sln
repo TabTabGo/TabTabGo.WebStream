@@ -49,6 +49,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "samples", "samples", "{C43E
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TabTabGo.WebStream.Sample", "samples\TabTabGo.WebStream.Sample\TabTabGo.WebStream.Sample.csproj", "{C957EEBC-9816-4CC4-9080-4D508B7A7880}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TabTabGo.WebStream.IntegrationTests", "test\TabTabGo.WebStream.IntegrationTests\TabTabGo.WebStream.IntegrationTests.csproj", "{11828D63-0531-4201-ACEA-5B6FD66E8710}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -127,6 +129,10 @@ Global
 		{C957EEBC-9816-4CC4-9080-4D508B7A7880}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{C957EEBC-9816-4CC4-9080-4D508B7A7880}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{C957EEBC-9816-4CC4-9080-4D508B7A7880}.Release|Any CPU.Build.0 = Release|Any CPU
+		{11828D63-0531-4201-ACEA-5B6FD66E8710}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{11828D63-0531-4201-ACEA-5B6FD66E8710}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{11828D63-0531-4201-ACEA-5B6FD66E8710}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{11828D63-0531-4201-ACEA-5B6FD66E8710}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -152,6 +158,7 @@ Global
 		{613C8CA2-767A-440F-B02C-4007DC5926E3} = {4AF33E86-9916-4F1E-9776-A6A0D3381DD0}
 		{626395D9-0A4D-46C2-B960-FCA1D3AECD44} = {4AF33E86-9916-4F1E-9776-A6A0D3381DD0}
 		{C957EEBC-9816-4CC4-9080-4D508B7A7880} = {C43EF231-B511-4CE5-9A85-3D2274465589}
+		{11828D63-0531-4201-ACEA-5B6FD66E8710} = {4AF33E86-9916-4F1E-9776-A6A0D3381DD0}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {3DA62474-E7F3-4385-B08D-88FE745580C9}
