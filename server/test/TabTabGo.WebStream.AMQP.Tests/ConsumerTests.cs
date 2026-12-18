@@ -291,6 +291,22 @@ public sealed class ConsumerTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Consumer_SignedMessageFromTheFuture_Rejected()
+    {
+        // an instance whose clock runs ahead must not make a captured message replayable until that time plus the max age
+        await using var signed = new Signed("signing-key", _clock);
+        var receiver = await signed.StartedAsync();
+        var ahead = Wire("node-a", new WebStreamMessage("evt", 1), ids: ["c1"], age: TimeSpan.FromMinutes(-6));
+        var slightlyAhead = Wire("node-a", new WebStreamMessage("evt", 2), ids: ["c1"], age: TimeSpan.FromMinutes(-4));
+
+        receiver.Enqueue(ahead.Body, new Dictionary<string, string> { ["ws-sig"] = Sign("signing-key", ahead.Body) }, 0);
+        receiver.Enqueue(slightlyAhead.Body, new Dictionary<string, string> { ["ws-sig"] = Sign("signing-key", slightlyAhead.Body) }, 0);
+        await Eventually(() => receiver.Settlements.Count == 2);
+
+        Assert.Equal(["reject", "accept"], receiver.Settlements);
+    }
+
+    [Fact]
     public async Task Consumer_SignedMessageWithoutSentAt_Rejected()
     {
         await using var signed = new Signed("signing-key", _clock);

@@ -43,6 +43,28 @@ public sealed class SampleEndToEndTests(SampleFactory factory) : IClassFixture<S
         return connection;
     }
 
+    [Theory]
+    [InlineData(HttpTransportType.WebSockets)]
+    [InlineData(HttpTransportType.LongPolling)]
+    public async Task HandShake_ArrivesAfterTheConnectionIsStored(HttpTransportType transport)
+    {
+        // the documented ready signal: when the client sees HandShake, a push to the user already finds the connection
+        var user = Guid.NewGuid();
+        var owner = UserIdData.From(user.ToString(), _tenant.ToString());
+        var stored = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var connection = factory.Hub(user, _tenant, transport);
+        connection.On<string>("HandShake", async _ =>
+        {
+            using var scope = factory.Services.CreateScope();
+            var ids = await scope.ServiceProvider.GetRequiredService<IUserConnections>().GetUsersConnectionsAsync([owner]);
+            stored.TrySetResult(ids.Count > 0);
+        });
+
+        await connection.StartAsync();
+
+        Assert.True(await stored.Task.WaitAsync(Wait));
+    }
+
     [Fact]
     public async Task Sample_Starts()
     {
