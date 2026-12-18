@@ -82,9 +82,12 @@ TRANSPORT_DEPENDENCIES = {
 
 
 def check_transport_dependencies(package_id: str, nuspec: str) -> None:
+    # NuGet package ids are case-insensitive, so every comparison is too
+    package = package_id.casefold()
     for dependency in re.findall(r'<dependency\s+id="([^"]+)"', nuspec):
         for prefix, owner in TRANSPORT_DEPENDENCIES.items():
-            if dependency.startswith(prefix) and dependency != package_id and owner != package_id:
+            if (dependency.casefold().startswith(prefix.casefold()) and dependency.casefold() != package
+                    and (owner or "").casefold() != package):
                 raise ReleaseError(f"{package_id} depends on {dependency}; only {owner or 'no package'} may")
 
 

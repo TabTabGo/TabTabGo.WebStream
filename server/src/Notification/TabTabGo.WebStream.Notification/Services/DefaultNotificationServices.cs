@@ -108,7 +108,7 @@ namespace TabTabGo.WebStream.Notification.Services
             {
                 sortKey = SortKeys.TryGetValue(pagingParameters.OrderBy.Trim(), out var mapped)
                     ? mapped
-                    : throw new ArgumentException(
+                    : throw new NotificationRequestException(
                         $"orderBy must be one of {string.Join(", ", SortKeys.Keys)}.", nameof(pagingParameters));
                 isDesc = string.Equals(pagingParameters.OrderDirection, "desc", StringComparison.OrdinalIgnoreCase);
             }
@@ -119,7 +119,15 @@ namespace TabTabGo.WebStream.Notification.Services
             var criteria = GetNotificationUserCriteria(filters);
             criteria.Add(s => s.UserId == userId.UserId && s.TenantId == userId.TenantId);
 
-            return await notificationUserRepository.GetPageListAsync(criteria, sortKey, isDesc, pageSize, pageNumber, cancellationToken);
+            try
+            {
+                return await notificationUserRepository.GetPageListAsync(criteria, sortKey, isDesc, pageSize, pageNumber, cancellationToken);
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                // the pager refuses an offset that does not fit: the caller asked for a page that does not exist
+                throw new NotificationRequestException("The requested page does not exist.", nameof(pagingParameters));
+            }
         }
 
         /// <inheritdoc/>

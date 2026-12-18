@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using TabTabGo.WebStream.EFCore.Shared;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TabTabGo.Data.EF.Extensions;
 using TabTabGo.WebStream.MessageStorage.Entites;
@@ -23,7 +24,8 @@ namespace TabTabGo.WebStream.MessageStorage.EFCore.Mappers
             builder.Property(s => s.UpdatedBy).IsRequired(false);
             builder.HasIndex(s => s.ConnectionId);
             builder.HasIndex(s => new { s.UserId, s.TenantId });
-            builder.EntityBuilder<UserConnection>(); 
+            builder.EntityBuilder<UserConnection>();
+            builder.UseExtraPropertiesComparer();
         }
     }
 }

@@ -24,7 +24,7 @@ public static class Extension
     /// Maps the notification routes: <c>GET notifications</c>, <c>GET notifications/{id}</c>, <c>POST notifications/{id}/read</c>,
     /// <c>POST notifications/read</c> and its alias <c>POST notifications/read/all</c>. Every route requires authorization
     /// (<see cref="NotificationOptions.AuthorizationPolicy"/> when set). The user and tenant come only from
-    /// <see cref="ISecurityService{TUserKey, TTenantKey}"/>; an invalid argument is answered with 400 and a
+    /// <see cref="ISecurityService{TUserKey, TTenantKey}"/>; a <see cref="NotificationRequestException"/> is answered with 400 and a
     /// <see cref="NotificationApiError"/>. Writes save through <see cref="INotificationUnitOfWork"/>.
     /// </summary>
     /// <param name="endpointRouteBuilder">The route builder or group to map on.</param>
@@ -43,7 +43,7 @@ public static class Extension
             {
                 return await next(context);
             }
-            catch (ArgumentException exception)
+            catch (NotificationRequestException exception)
             {
                 return TypedResults.BadRequest(new NotificationApiError(exception.Message, InvalidRequestCode));
             }

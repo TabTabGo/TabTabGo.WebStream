@@ -20,6 +20,7 @@ namespace TabTabGo.WebStream.MessageStorage.EFCore.Mappers
             builder.Property(s => s.CreatedBy).IsRequired(false);
             builder.Property(s => s.UpdatedBy).IsRequired(false);
             builder.EntityBuilder<WebStreamStorageMessage>();
+            builder.UseExtraPropertiesComparer();
             builder.Property(m => m.Message).HasConversion(JsonObjectValueConverter.Converter, JsonObjectValueConverter.Comparer);
         }
     }

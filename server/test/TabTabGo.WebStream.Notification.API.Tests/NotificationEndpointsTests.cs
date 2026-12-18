@@ -394,6 +394,7 @@ public class NotificationEndpointsTests
     private static Mock<INotificationUserRepository> StrictRepository(UserIdData user, Guid id, NotificationUser row)
     {
         var repository = new Mock<INotificationUserRepository>(MockBehavior.Strict);
+        repository.As<IDisposable>().Setup(d => d.Dispose());
         repository.Setup(r => r.GetByUserIdAndNotificationIdAsync(user, id, It.IsAny<CancellationToken>())).ReturnsAsync(row);
         repository.Setup(r => r.UpdateAsync(row, It.IsAny<CancellationToken>())).ReturnsAsync(row);
         repository.Setup(r => r.UpdateAllUnreadNotificationsAsync(user, NotificationUserStatus.Read, It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);

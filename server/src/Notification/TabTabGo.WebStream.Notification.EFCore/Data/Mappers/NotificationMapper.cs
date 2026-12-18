@@ -28,6 +28,7 @@ namespace TabTabGo.WebStream.Notification.EFCore.Mappers
             builder.Property(s => s.UpdatedBy).IsRequired(false);
             builder.HasQueryFilter(x => x.IsEnabled);
             builder.EntityBuilder<NotificationMessage>();
+            builder.UseExtraPropertiesComparer();
 
             builder.Property(x => x.Message).HasConversion((ValueConverter)JsonObjectValueConverter.Converter, (ValueComparer)JsonObjectValueConverter.Comparer);
         }

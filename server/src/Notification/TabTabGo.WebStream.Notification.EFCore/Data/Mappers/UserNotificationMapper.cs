@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using TabTabGo.WebStream.EFCore.Shared;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TabTabGo.Data.EF.Extensions;
 using TabTabGo.WebStream.Notification.Entities;
@@ -20,6 +21,7 @@ namespace TabTabGo.WebStream.Notification.EFCore.Mappers
             builder.HasKey(p => p.Id);
             builder.HasQueryFilter(x => x.IsEnabled);
             builder.EntityBuilder<NotificationUser>();
+            builder.UseExtraPropertiesComparer();
             builder.Property(s => s.CreatedBy).IsRequired(false);
             builder.Property(s => s.UpdatedBy).IsRequired(false);
             builder.HasIndex(m => new { m.UserId, m.TenantId, m.NotifiedDateTime, m.Status });

@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using TabTabGo.WebStream.EFCore.Shared;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TabTabGo.Data.EF.Extensions;
 using TabTabGo.WebStream.MessageStorage.Entites;
@@ -22,6 +23,7 @@ namespace TabTabGo.WebStream.MessageStorage.EFCore.Mappers
             builder.HasIndex(m => new { m.UserId, m.SentDate });
             builder.HasIndex(s => new { s.UserId, s.TenantId });
             builder.EntityBuilder<UserWebStreamStorageMessage>();
+            builder.UseExtraPropertiesComparer();
         }
     }
 }
