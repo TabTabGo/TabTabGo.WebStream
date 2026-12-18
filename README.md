@@ -185,6 +185,11 @@ with the W3C `traceparent` / `tracestate` and the `ws-sig` HMAC as application p
   server-sent events the hub makes the connect request current around every hub call.
 - **`CaptureConnectionMetadata` is off.** When on, the IP address and user agent are personal data held while the connection is open
   (and until the purge when a disconnect is lost): decide a retention for them.
+- **A new connection can miss a push made right away.** SignalR answers the handshake before the hub runs `OnConnectedAsync`, so a push sent
+  immediately after the client's `StartAsync` can reach the user before the connection is reported and stored. Whatever must not be missed goes
+  through the notification inbox, which the client reads after it connects. A client that needs a ready signal enables `WebStream:Hub:SendHandshake`
+  and registers message storage before `AddSignalR`: connection managers run in registration order, so the `HandShake` is sent after the
+  connection row is stored.
 - **The AMQP broker topology and ACL are the host's.** The library validates options and logs the addresses; it creates nothing. Forwarding is best effort: when the broker is down the push still runs locally, and `webstream.amqp.publish.count` with outcome `failure` is the alert.
 
 ## Observability

@@ -62,6 +62,7 @@ internal static class ExtraPropertiesComparer
         return hash;
     }
 
+    // justified: EF's snapshot delegate is typed non-null, but a null column value must stay null in the snapshot
     private static IDictionary<string, object> Snapshot(IDictionary<string, object>? value) =>
         value is null ? null! : new Dictionary<string, object>(value);
 
