@@ -32,7 +32,7 @@ public class NotificationMessageDto
     {
         Id = message.Id;
         Status = NotificationUserStatus.Unread;
-        NotifiedDateTime = notifiedDateTime;
+        NotifiedDateTime = DateTime.SpecifyKind(notifiedDateTime, DateTimeKind.Utc);
         Message = message.Message;
         CreatedBy = notifiedBy;
         CreatedDate = new DateTimeOffset(DateTime.SpecifyKind(notifiedDateTime, DateTimeKind.Utc));
@@ -50,8 +50,9 @@ public class NotificationMessageDto
 
         Id = notificationUser.NotificationMessage.Id;
         Status = notificationUser.Status;
-        NotifiedDateTime = notificationUser.NotifiedDateTime;
-        ReadDateTime = notificationUser.ReadDateTime;
+        // stored as UTC; the column has no kind, so say it, and every date-time serializes with the Z
+        NotifiedDateTime = DateTime.SpecifyKind(notificationUser.NotifiedDateTime, DateTimeKind.Utc);
+        ReadDateTime = notificationUser.ReadDateTime is { } read ? DateTime.SpecifyKind(read, DateTimeKind.Utc) : null;
         Message = notificationUser.NotificationMessage.Message;
         EventName = notificationUser.NotificationMessage.EventName;
         CreatedBy = notificationUser.NotificationMessage.CreatedBy;

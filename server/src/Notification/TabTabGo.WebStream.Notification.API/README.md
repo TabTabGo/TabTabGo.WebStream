@@ -43,4 +43,4 @@ Run the routes on a TestServer with a test authentication scheme and SQLite, as 
 ## Limitations
 
 - No OpenAPI metadata is emitted; add it in the host if you need it.
-- Page size is capped by `MaxPageSize`; the sort keys are a fixed list.
+- Page size is capped by `MaxPageSize`; the sort keys are a fixed list: `NotifiedDateTime`, `ReadDateTime`, `Status`, `EventName`, `CreatedDate`. A bad request answers 400 `{ "message", "code" }`.

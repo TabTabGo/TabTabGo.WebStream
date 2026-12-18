@@ -47,6 +47,6 @@ Fake `INotificationUserRepository` and `INotificationUnitOfWork`; the EFCore and
 
 ## Limitations
 
-- An unknown `orderBy` throws `ArgumentException` (the API answers 400). The sort keys are `NotifiedDateTime`, `ReadDateTime`, `Status`, `EventName`.
+- An unknown `orderBy`, or a page that does not exist, throws `NotificationRequestException` (an `ArgumentException`; the API answers 400 with its message). The sort keys are `NotifiedDateTime`, `ReadDateTime`, `Status`, `EventName` and `CreatedDate` (the same as `NotifiedDateTime`: it is the `createdDate` the DTO returns).
 - `ReadNotification` keeps the first read time when it is called again.
 - The clock is the injected `TimeProvider`.

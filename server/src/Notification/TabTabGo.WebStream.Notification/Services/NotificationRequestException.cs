@@ -7,10 +7,9 @@ namespace TabTabGo.WebStream.Notification.Services;
 public class NotificationRequestException : ArgumentException
 {
     /// <summary>Creates the exception.</summary>
-    /// <param name="message">What was wrong with the request.</param>
-    /// <param name="paramName">The name of the offending parameter.</param>
-    public NotificationRequestException(string message, string? paramName = null)
-        : base(message, paramName)
+    /// <param name="message">What was wrong with the request; it is shown to the caller, so it names no internal argument.</param>
+    public NotificationRequestException(string message)
+        : base(message)
     {
     }
 }

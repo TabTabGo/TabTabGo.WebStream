@@ -38,7 +38,7 @@ The sample in `server/samples/TabTabGo.WebStream.Sample` runs this on SQLite:
 ```csharp
 var webStream = builder.Services.AddWebStream(builder.Configuration.GetSection("WebStream"));
 webStream.AddMessageStorage().UseEntityFrameworkCore<SampleDbContext>();
-webStream.AddSignalR<Guid, Guid>();
+webStream.AddSignalR<Guid, Guid>(hub => hub.SendHandshake = true);
 webStream.AddEventHandler<SampleChatHandler>("chat");
 webStream.AddNotifications().UseEntityFrameworkCore<SampleDbContext>();
 
@@ -98,7 +98,7 @@ Behaviour that changes with the version:
 - A failing delivery target no longer stops the others. After all ran, one failure is rethrown as is, several as an `AggregateException`.
 - `UserIdData` has value equality and a null tenant becomes the empty string.
 - Push and receive logging is at Debug and holds no payload unless `LogPayloads` is set.
-- Notification routes need authorization (401, not 403), a page is at most 100 rows, and `orderBy` is a fixed list (400 otherwise).
+- Notification routes need authorization (401, not 403), a page is at most 100 rows, and `orderBy` is a fixed list (400 otherwise). Every date-time in a notification is UTC and ends with `Z`.
 - `POST notifications/read` is new; `POST notifications/read/all` stays as an alias.
 - Notification.API no longer references Swashbuckle or `Microsoft.AspNetCore.OpenApi`; reference them in the host if you use them.
 - Storage and notifications save through their own ports over your context type; the host `IUnitOfWork` is not used.
@@ -156,9 +156,12 @@ reaches any connection from any instance, so **never combine it with `AddAmqpRed
 
 ## Protocol
 
-The hub speaks the SignalR JSON hub protocol v1 (MessagePack is not offered). Tested clients: `Microsoft.AspNetCore.SignalR.Client` 8.0.34, over
-WebSockets and long polling (`TabTabGo.WebStream.IntegrationTests` runs the sample against it). Other clients that speak protocol v1, for example
-`@microsoft/signalr`, are expected to work; a version is listed here only once it has been run.
+The hub speaks the SignalR JSON hub protocol v1 (MessagePack is not offered). Tested clients, over WebSockets and long polling:
+
+- `Microsoft.AspNetCore.SignalR.Client` 8.0.34 (.NET; `TabTabGo.WebStream.IntegrationTests` runs the sample against it);
+- `@microsoft/signalr` 8.0.29, 9.0.19, 10.0.11 and 11.0.0 (browser, Chromium; QA run against the sample).
+
+Other clients that speak protocol v1 are expected to work; a version is listed here only once it has been run.
 
 | Direction | Name | Arguments |
 |---|---|---|

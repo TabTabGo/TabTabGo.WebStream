@@ -32,6 +32,8 @@ namespace TabTabGo.WebStream.Notification.Services
             ["ReadDateTime"] = nameof(NotificationUser.ReadDateTime),
             ["Status"] = nameof(NotificationUser.Status),
             ["EventName"] = $"{nameof(NotificationUser.NotificationMessage)}.{nameof(NotificationMessage.EventName)}",
+            // the DTO's createdDate is the notified time (WS-70), so it sorts on that
+            ["CreatedDate"] = nameof(NotificationUser.NotifiedDateTime),
         };
 
         private static List<Expression<Func<NotificationUser, bool>>> GetNotificationUserCriteria(UserNotificationFilter? filters)
@@ -109,7 +111,7 @@ namespace TabTabGo.WebStream.Notification.Services
                 sortKey = SortKeys.TryGetValue(pagingParameters.OrderBy.Trim(), out var mapped)
                     ? mapped
                     : throw new NotificationRequestException(
-                        $"orderBy must be one of {string.Join(", ", SortKeys.Keys)}.", nameof(pagingParameters));
+                        $"orderBy must be one of {string.Join(", ", SortKeys.Keys)}.");
                 isDesc = string.Equals(pagingParameters.OrderDirection, "desc", StringComparison.OrdinalIgnoreCase);
             }
 
@@ -126,7 +128,7 @@ namespace TabTabGo.WebStream.Notification.Services
             catch (ArgumentOutOfRangeException)
             {
                 // the pager refuses an offset that does not fit: the caller asked for a page that does not exist
-                throw new NotificationRequestException("The requested page does not exist.", nameof(pagingParameters));
+                throw new NotificationRequestException("The requested page does not exist.");
             }
         }
 

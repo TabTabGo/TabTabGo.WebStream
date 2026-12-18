@@ -27,7 +27,7 @@ builder.Services.AddScoped<ISecurityService<Guid, Guid>, SampleSecurityService>(
 var webStream = builder.Services.AddWebStream(builder.Configuration.GetSection("WebStream"));
 // message storage first: connection managers run in registration order, so the HandShake is sent after the connection is stored
 webStream.AddMessageStorage().UseEntityFrameworkCore<SampleDbContext>();
-webStream.AddSignalR<Guid, Guid>();
+webStream.AddSignalR<Guid, Guid>(hub => hub.SendHandshake = true);
 webStream.AddEventHandler<SampleChatHandler>("chat");
 webStream.AddNotifications().UseEntityFrameworkCore<SampleDbContext>();
 
