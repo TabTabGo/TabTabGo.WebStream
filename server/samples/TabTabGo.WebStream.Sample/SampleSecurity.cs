@@ -6,7 +6,7 @@ using TabTabGo.Core;
 using TabTabGo.Core.Entities;
 using TabTabGo.Core.Services;
 
-namespace TabTabGo.WebStream.TestApp;
+namespace TabTabGo.WebStream.Sample;
 
 /// <summary>
 /// Sign-in for the sample only: the caller names itself with <c>X-Sample-User</c> / <c>X-Sample-Tenant</c> (or the same names as

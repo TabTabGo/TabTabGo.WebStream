@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using TabTabGo.WebStream.MessageStorage.EFCore;
 using TabTabGo.WebStream.Notification.EFCore;
 
-namespace TabTabGo.WebStream.TestApp;
+namespace TabTabGo.WebStream.Sample;
 
 /// <summary>The host context: it owns the WebStream tables, so the host also owns their migrations.</summary>
 public class SampleDbContext(DbContextOptions<SampleDbContext> options) : DbContext(options)

@@ -33,7 +33,7 @@ A tag `vMAJOR.MINOR.PATCH` releases from a branch `releases/vMAJOR.MINOR.x/*`. T
 ## Getting started
 
 Register the core, then one call per package. `AddWebStream` returns a builder; each package adds its own methods to it.
-The sample in `server/test/TabTabGo.WebStream.TestApp` runs this on SQLite:
+The sample in `server/samples/TabTabGo.WebStream.Sample` runs this on SQLite:
 
 ```csharp
 var webStream = builder.Services.AddWebStream(builder.Configuration.GetSection("WebStream"));

@@ -5,7 +5,7 @@ using TabTabGo.WebStream.Model;
 using TabTabGo.WebStream.Notification.API.APIs;
 using TabTabGo.WebStream.Notification.Services;
 using TabTabGo.WebStream.SignalR.Hub;
-using TabTabGo.WebStream.TestApp;
+using TabTabGo.WebStream.Sample;
 
 var builder = WebApplication.CreateBuilder(args);
 if (!builder.Environment.IsDevelopment())
@@ -55,3 +55,6 @@ app.MapPost("api/v1/sample/notify", async (
     })
     .RequireAuthorization();
 app.Run();
+
+/// <summary>Lets the integration tests start the sample through <c>WebApplicationFactory</c>.</summary>
+public partial class Program;
