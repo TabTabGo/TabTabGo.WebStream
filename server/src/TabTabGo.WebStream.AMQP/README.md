@@ -62,8 +62,11 @@ The tests run an in-process AMQP 1.0 host (`ContainerHost`); no broker or Docker
 - **Forwarding is best effort.** When the broker cannot be reached the publish fails inside `AmqpPushRedirect`: it logs a Warning (instance, message id,
   event name, never the payload), counts `webstream.amqp.publish.count` with outcome `failure`, and the push goes on, so local delivery always runs.
   Clients on other instances miss that push until the broker is back: alert on the failure counter.
-- **Signing.** The signature covers the whole body, which includes `sentAt` (UTC, set by the publisher). A message older than 5 minutes, or without `sentAt`,
-  is rejected, so a captured message cannot be replayed later. Keep the clocks of the instances in sync.
+- **Signing.** The signature covers the whole body, which includes `sentAt` (UTC, set by the publisher). A message whose `sentAt` is more than 5 minutes from
+  the consumer's clock (older or in the future), or that has none, is rejected, so a captured message cannot be replayed later.
+- **Clocks.** Keep the clocks of the instances within 5 minutes of each other (NTP). Beyond that, every redirect is dropped and counted as rejected.
+- **Backlog.** After a consumer outage, messages older than 5 minutes are rejected (dead-lettered when the broker has a dead-letter queue). That is acceptable for
+  real-time pushes; anything that must survive an outage goes through the notification inbox, which the client reads after it connects.
 - Wire: version 2 (System.Text.Json) is written; version 1 (Newtonsoft shape of 0.1.x) is still read, but is refused once a secret is set (it has no signature).
   The `traceparent` and `tracestate` properties carry the trace.
 - Both links use an idle time-out of 60 seconds, so a half-open connection closes and the consumer reconnects.

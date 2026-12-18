@@ -25,9 +25,10 @@ builder.Services.AddScoped<ISecurityService<Guid, Guid>, SampleSecurityService>(
 
 // One call per package; each adds its own part and the builder keeps them together.
 var webStream = builder.Services.AddWebStream(builder.Configuration.GetSection("WebStream"));
+// message storage first: connection managers run in registration order, so the HandShake is sent after the connection is stored
+webStream.AddMessageStorage().UseEntityFrameworkCore<SampleDbContext>();
 webStream.AddSignalR<Guid, Guid>();
 webStream.AddEventHandler<SampleChatHandler>("chat");
-webStream.AddMessageStorage().UseEntityFrameworkCore<SampleDbContext>();
 webStream.AddNotifications().UseEntityFrameworkCore<SampleDbContext>();
 
 // With a broker: set WebStream:Amqp (host, addresses; the password through user-secrets) and add

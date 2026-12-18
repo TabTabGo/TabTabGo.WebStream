@@ -158,10 +158,10 @@ internal sealed class AmqpRedirectConsumer(
             return Outcome.Rejected;
         }
 
-        // a signature proves who sent it, not when: with a secret a message must be recent, so a captured one cannot be replayed later
-        if (!string.IsNullOrEmpty(settings.SharedSecret) && (push.SentAt is not { } sentAt || timeProvider.GetUtcNow() - sentAt > MaxAge))
+        // a signature proves who sent it, not when: with a secret a message must be recent (a clock running ahead gets the same window, so a future time is no replay shelter), so a captured one cannot be replayed later
+        if (!string.IsNullOrEmpty(settings.SharedSecret) && (push.SentAt is not { } sentAt || (timeProvider.GetUtcNow() - sentAt).Duration() > MaxAge))
         {
-            logger?.LogWarning("AMQP redirect message rejected: it has no send time or is older than {MaxAge}", MaxAge);
+            logger?.LogWarning("AMQP redirect message rejected: it has no send time or its send time is more than {MaxAge} from now", MaxAge);
             return Outcome.Rejected;
         }
 

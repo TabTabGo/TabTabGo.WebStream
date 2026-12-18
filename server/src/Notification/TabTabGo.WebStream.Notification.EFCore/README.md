@@ -38,5 +38,7 @@ SQLite in memory with `EnsureCreated`; no migration is involved.
 ## Limitations
 
 - **The migration is the host's.** The library ships none; generate your own after adding `ApplyWebStreamNotifications()`.
+- **Inside a host transaction** (one already open on the context), the unit of work joins it: it saves, and the host that opened the transaction commits or
+  rolls it back. After the host rolls back, it must not save the context again: the rolled-back changes are still tracked and would be written outside the transaction.
 - Every read and write is scoped by tenant and user inside the repositories.
 - `ReadAll` marks the unread rows of the caller in one set-based update.

@@ -37,9 +37,9 @@ The sample in `server/samples/TabTabGo.WebStream.Sample` runs this on SQLite:
 
 ```csharp
 var webStream = builder.Services.AddWebStream(builder.Configuration.GetSection("WebStream"));
+webStream.AddMessageStorage().UseEntityFrameworkCore<SampleDbContext>();
 webStream.AddSignalR<Guid, Guid>();
 webStream.AddEventHandler<SampleChatHandler>("chat");
-webStream.AddMessageStorage().UseEntityFrameworkCore<SampleDbContext>();
 webStream.AddNotifications().UseEntityFrameworkCore<SampleDbContext>();
 
 app.UseAuthentication();
