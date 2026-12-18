@@ -38,12 +38,13 @@ The sample in `server/samples/TabTabGo.WebStream.Sample` runs this on SQLite:
 ```csharp
 var webStream = builder.Services.AddWebStream(builder.Configuration.GetSection("WebStream"));
 webStream.AddSignalR<Guid, Guid>();
+webStream.AddEventHandler<SampleChatHandler>("chat");
 webStream.AddMessageStorage().UseEntityFrameworkCore<SampleDbContext>();
 webStream.AddNotifications().UseEntityFrameworkCore<SampleDbContext>();
 
 app.UseAuthentication();
 app.UseAuthorization();
-app.MapWebStreamHub<Guid, Guid>("/WebStreamHub");
+app.MapWebStreamHub<Guid, Guid>("api/v1/web-stream-hub");
 app.MapGroup("api/v1").MapNotificationsEndPoints<Guid, Guid>();
 ```
 
@@ -155,8 +156,9 @@ reaches any connection from any instance, so **never combine it with `AddAmqpRed
 
 ## Protocol
 
-The hub speaks the SignalR JSON hub protocol v1. `@microsoft/signalr` 8, 9, 10 and 11 and `Microsoft.AspNetCore.SignalR.Client` 8, 10 and 11
-all work.
+The hub speaks the SignalR JSON hub protocol v1 (MessagePack is not offered). Tested clients: `Microsoft.AspNetCore.SignalR.Client` 8.0.34, over
+WebSockets and long polling (`TabTabGo.WebStream.IntegrationTests` runs the sample against it). Other clients that speak protocol v1, for example
+`@microsoft/signalr`, are expected to work; a version is listed here only once it has been run.
 
 | Direction | Name | Arguments |
 |---|---|---|
@@ -208,7 +210,7 @@ python3 scripts/coverage-gate.py coverage      # after: dotnet test --collect:"X
 ```
 
 `ci.yml` builds and tests on Linux and Windows, enforces the coverage gate (line 85, branch 75), scans for vulnerable and deprecated
-packages and for secrets, and packs without publishing; package validation against 0.1.4 runs inside the pack. `release.yml` runs only
+packages and for secrets, and packs without publishing; on a release branch it also fails when a package is behind its latest stable version without a documented `PinReason` (`scripts/release_verify.py outdated`); package validation against 0.1.4 runs inside the pack. `release.yml` runs only
 for a stable tag: it checks the tag, builds, tests and packs the tagged commit, and publishes to nuget.org with trusted publishing
 after a reviewer approves the `nuget-stable` environment. There is no API key.
 

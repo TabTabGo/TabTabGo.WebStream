@@ -26,6 +26,7 @@ builder.Services.AddScoped<ISecurityService<Guid, Guid>, SampleSecurityService>(
 // One call per package; each adds its own part and the builder keeps them together.
 var webStream = builder.Services.AddWebStream(builder.Configuration.GetSection("WebStream"));
 webStream.AddSignalR<Guid, Guid>();
+webStream.AddEventHandler<SampleChatHandler>("chat");
 webStream.AddMessageStorage().UseEntityFrameworkCore<SampleDbContext>();
 webStream.AddNotifications().UseEntityFrameworkCore<SampleDbContext>();
 
@@ -41,7 +42,7 @@ using (var scope = app.Services.CreateScope())
 
 app.UseAuthentication();
 app.UseAuthorization();
-app.MapWebStreamHub<Guid, Guid>("/WebStreamHub");
+app.MapWebStreamHub<Guid, Guid>("api/v1/web-stream-hub");
 app.MapGroup("api/v1").MapNotificationsEndPoints<Guid, Guid>();
 app.MapPost("api/v1/sample/notify", async (
         string text,

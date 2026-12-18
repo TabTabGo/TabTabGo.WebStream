@@ -17,7 +17,7 @@ dotnet add package TabTabGo.WebStream.SignalR
 services.AddWebStream(configuration.GetSection("WebStream")).AddSignalR<Guid, Guid>(hub => hub.AuthorizationPolicy = "WebStream");
 app.UseAuthentication();
 app.UseAuthorization();
-app.MapWebStreamHub<Guid, Guid>("/WebStreamHub");
+app.MapWebStreamHub<Guid, Guid>("api/v1/web-stream-hub");
 ```
 
 `TUserKey` and `TTenantKey` are the key types of the host `ISecurityService<TUserKey, TTenantKey>`. The hub is mapped with

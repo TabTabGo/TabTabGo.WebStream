@@ -4,6 +4,9 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.Extensions.DependencyInjection;
+using TabTabGo.WebStream.Model;
+using TabTabGo.WebStream.Services.Contract;
 
 namespace TabTabGo.WebStream.IntegrationTests;
 
@@ -25,6 +28,18 @@ public sealed class SampleEndToEndTests(SampleFactory factory) : IClassFixture<S
     {
         var connection = factory.Hub(user, _tenant, transport);
         await connection.StartAsync();
+
+        // the server answers the handshake first and then registers the connection, so a push made right away could miss it
+        using var scope = factory.Services.CreateScope();
+        var connections = scope.ServiceProvider.GetRequiredService<IUserConnections>();
+        var owner = UserIdData.From(user.ToString(), _tenant.ToString());
+        var deadline = DateTime.UtcNow + Wait;
+        while ((await connections.GetUsersConnectionsAsync([owner])).Count == 0)
+        {
+            Assert.True(DateTime.UtcNow < deadline, "the server did not register the connection");
+            await Task.Delay(20);
+        }
+
         return connection;
     }
 
