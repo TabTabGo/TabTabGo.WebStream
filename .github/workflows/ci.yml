@@ -77,6 +77,11 @@ jobs:
           dotnet list server/TabTabGo.WebStream.sln package --deprecated 2>&1 | tee deprecated.txt
           python3 scripts/release_verify.py audit --kind deprecated --file deprecated.txt
 
+      # Release lines only: a feature branch may be behind, a release is cut with every package current or pinned with a reason (FR-25)
+      - name: Dependency freshness (every package latest stable, or a documented pin)
+        if: matrix.os == 'ubuntu-latest' && (startsWith(github.ref, 'refs/heads/releases/') || startsWith(github.base_ref, 'releases/'))
+        run: python3 scripts/release_verify.py outdated
+
       - name: Pack (dry run; package validation and NU5104 run, nothing is pushed)
         run: dotnet pack server/TabTabGo.WebStream.sln -c Release --no-build -o out
 

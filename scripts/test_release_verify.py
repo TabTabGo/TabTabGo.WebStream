@@ -419,8 +419,10 @@ class OutdatedTests(unittest.TestCase):
         '<Project><ItemGroup>'
         '<PackageVersion Include="Microsoft.Extensions.Options" Version="8.0.2" />'
         '<PackageVersion Include="xunit.v3" Version="4.0.4" />'
-        '<PackageVersion Include="System.IO.Hashing" Version="8.0.0" PinReason="11.x has no net8.0 asset" />'
         '</ItemGroup></Project>')
+
+    PINNED = PROPS.replace(
+        '</ItemGroup>', '<PackageVersion Include="System.IO.Hashing" Version="8.0.0" PinReason="11.x has no net8.0 asset" /></ItemGroup>')
 
     def check(self, all_json, minor_json, props=PROPS, tools=None, versions=None):
         rv.check_outdated(all_json, minor_json, props, tools_text=tools, fetch_versions=versions or (lambda package_id: []))
@@ -444,14 +446,14 @@ class OutdatedTests(unittest.TestCase):
             self.check(self.report(("xunit.v3", "4.0.4", "5.0.0")), self.report())
 
     def test_a_pinned_package_may_stay_behind(self):
-        self.check(self.report(), self.report(("System.IO.Hashing", "8.0.0", "8.0.1")))
+        self.check(self.report(), self.report(("System.IO.Hashing", "8.0.0", "8.0.1")), props=self.PINNED)
 
     def test_a_pin_whose_package_has_caught_up_is_stale(self):
         with self.assertRaisesRegex(rv.ReleaseError, "System.IO.Hashing.*pin"):
-            self.check(self.report(), self.report())
+            self.check(self.report(), self.report(), props=self.PINNED)
 
     def test_package_ids_match_without_regard_to_case(self):
-        self.check(self.report(), self.report(("system.io.hashing", "8.0.0", "8.0.1")))
+        self.check(self.report(), self.report(("system.io.hashing", "8.0.0", "8.0.1")), props=self.PINNED)
 
     def test_a_pin_needs_a_reason(self):
         props = '<Project><ItemGroup><PackageVersion Include="xunit.v3" Version="4.0.4" PinReason="" /></ItemGroup></Project>'
@@ -489,7 +491,7 @@ class OutdatedTests(unittest.TestCase):
             folder = pathlib.Path(folder)
             (folder / "all.json").write_text(self.report())
             (folder / "minor.json").write_text(self.report())
-            (folder / "props").write_text(self.PROPS.replace(' PinReason="11.x has no net8.0 asset"', ' PinReason="x"'))
+            (folder / "props").write_text(self.PINNED)
             command = [sys.executable, str(SCRIPTS / "release_verify.py"), "outdated", "--props", str(folder / "props"),
                        "--all-json", str(folder / "all.json"), "--minor-json", str(folder / "minor.json"), "--tools", str(folder / "none.json")]
             stale = subprocess.run(command, capture_output=True, text=True)   # the pin has caught up

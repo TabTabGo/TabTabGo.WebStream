@@ -185,6 +185,9 @@ jobs:
           python3 scripts/release_verify.py audit --kind vulnerable --file vulnerable.txt
           python3 scripts/release_verify.py audit --kind deprecated --file deprecated.txt
 
+      - name: Dependency freshness (every package latest stable, or a documented pin; FR-25)
+        run: python3 scripts/release_verify.py outdated
+
       - name: Secret scan (checksum-verified gitleaks)
         run: |
           set -euo pipefail
