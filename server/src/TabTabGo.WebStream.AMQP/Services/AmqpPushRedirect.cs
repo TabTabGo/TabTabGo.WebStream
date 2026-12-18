@@ -13,8 +13,9 @@ namespace TabTabGo.WebStream.AMQP.Services;
 
 /// <summary>
 /// Origin step: forwards every push to the other instances through the broker, before local delivery. One publish per push.
-/// The message carries this instance's id (so it is not delivered again here), the W3C trace context and, when a shared
-/// secret is set, an HMAC-SHA256 signature of the body.
+/// The message carries this instance's id (so it is not delivered again here), the time it was sent, the W3C trace context
+/// and, when a shared secret is set, an HMAC-SHA256 signature of the body. Best effort: when the broker cannot be reached the
+/// failure is logged and counted and the push goes on, so local delivery always runs.
 /// </summary>
 internal sealed class AmqpPushRedirect(
     IAmqpTransport transport,
@@ -22,7 +23,6 @@ internal sealed class AmqpPushRedirect(
     TimeProvider? timeProvider = null,
     ILogger<AmqpPushRedirect>? logger = null) : IPushEvent
 {
-    private readonly object _red = (timeProvider, logger); // TODO: red stub for R-31 / R-33
 
     public const string SignatureProperty = "ws-sig";
 
@@ -48,7 +48,7 @@ internal sealed class AmqpPushRedirect(
         var settings = options.Value;
         using var activity = AmqpTelemetry.Source.StartActivity("webstream.amqp.publish", ActivityKind.Producer);
         activity?.SetTag("webstream.event_name", message.EventName);
-        var body = WireCodec.Encode(settings.InstanceId, connectionIds, users, message);
+        var body = WireCodec.Encode(settings.InstanceId, connectionIds, users, message, (timeProvider ?? TimeProvider.System).GetUtcNow());
         var properties = new Dictionary<string, string>();
         var trace = activity ?? Activity.Current;
         if (trace?.Id is { } traceparent)
@@ -70,11 +70,17 @@ internal sealed class AmqpPushRedirect(
             await transport.SendAsync(new OutgoingMessage(body, properties), cancellationToken).ConfigureAwait(false);
             AmqpTelemetry.Count(AmqpTelemetry.PublishCount, "success");
         }
-        catch (Exception exception)
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
+            // a broker outage must not stop the local delivery that follows; alert on the failure counter
             AmqpTelemetry.Count(AmqpTelemetry.PublishCount, "failure");
             activity?.SetStatus(ActivityStatusCode.Error, exception.GetType().Name);
-            throw;
+            logger?.LogWarning(
+                exception,
+                "AMQP redirect publish failed on instance {InstanceId}: message {MessageId}, event {EventName}; local delivery continues",
+                settings.InstanceId,
+                message.Id,
+                message.EventName);
         }
     }
 

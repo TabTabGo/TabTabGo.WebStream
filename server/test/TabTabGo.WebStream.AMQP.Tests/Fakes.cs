@@ -111,3 +111,14 @@ internal sealed class FakeReceiver : IAmqpReceiver
         return ValueTask.CompletedTask;
     }
 }
+
+/// <summary>The environment the consumer and redirect tests run in: Development, where no shared secret is required.</summary>
+internal static class TestEnvironment
+{
+    public static Microsoft.Extensions.Hosting.IHostEnvironment Development()
+    {
+        var environment = new Moq.Mock<Microsoft.Extensions.Hosting.IHostEnvironment>();
+        environment.SetupGet(e => e.EnvironmentName).Returns("Development");
+        return environment.Object;
+    }
+}

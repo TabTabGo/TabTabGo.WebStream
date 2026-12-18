@@ -31,6 +31,7 @@ public sealed class ConsumerTests : IAsyncDisposable
         _transport = new FakeTransport(_broker);
         var services = new ServiceCollection();
         services.AddSingleton<IAmqpTransport>(_transport);
+        services.AddSingleton(TestEnvironment.Development());
         services.AddSingleton<TimeProvider>(_clock);
         services.AddSingleton<DeliveryLog>();
         services.AddWebStream().AddPushEvent<Target>().AddAmqpRedirect(o =>
@@ -409,6 +410,7 @@ public sealed class ConsumerTests : IAsyncDisposable
             Transport = new FakeTransport(broker);
             var services = new ServiceCollection();
             services.AddSingleton<IAmqpTransport>(Transport);
+            services.AddSingleton(TestEnvironment.Development());
             if (clock is not null)
             {
                 services.AddSingleton(clock);

@@ -154,6 +154,7 @@ public class PushRedirectTests
         var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
         _transport.SendFailure = new TimeoutException("broker down");
         services.AddSingleton<Transport.IAmqpTransport>(_transport);
+        services.AddSingleton(TestEnvironment.Development());
         services.AddSingleton<LocalTarget>();
         services.AddWebStream().AddPushEvent<LocalTarget>().AddAmqpRedirect(o =>
         {

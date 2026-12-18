@@ -37,7 +37,11 @@ public class SetupAndOptionsTests
         host.SetupGet(h => h.EnvironmentName).Returns(environment);
         services.AddSingleton(host.Object);
         var web = section is null ? services.AddWebStream() : services.AddWebStream(section);
-        web.AddPushEvent<Target>().AddAmqpRedirect(configure);
+        web.AddPushEvent<Target>().AddAmqpRedirect(o =>
+        {
+            configure?.Invoke(o);
+            o.SharedSecret ??= "test-secret";
+        });
         return services.BuildServiceProvider();
     }
 

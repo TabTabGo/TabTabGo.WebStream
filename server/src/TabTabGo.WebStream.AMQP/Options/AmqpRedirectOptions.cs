@@ -65,8 +65,9 @@ public class AmqpRedirectOptions
     public TimeSpan SendTimeout { get; set; } = TimeSpan.FromSeconds(10);
 
     /// <summary>
-    /// Optional shared secret: every published message is signed with HMAC-SHA256 and the consumer rejects unsigned or
-    /// wrongly signed messages. Off by default, recommended. Secret: bind it from a secret store.
+    /// The shared secret: every published message is signed with HMAC-SHA256 (the signature covers the send time) and the
+    /// consumer rejects unsigned, wrongly signed, v1 and stale (older than 5 minutes) messages. Required outside the
+    /// Development environment; the host fails at start without it. Secret: bind it from a secret store.
     /// </summary>
     public string? SharedSecret { get; set; }
 

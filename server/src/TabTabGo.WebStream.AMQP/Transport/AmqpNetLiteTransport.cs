@@ -11,6 +11,8 @@ namespace TabTabGo.WebStream.AMQP.Transport;
 /// </summary>
 internal sealed class AmqpNetLiteTransport(IOptions<AmqpRedirectOptions> options, TimeProvider timeProvider) : IAmqpTransport
 {
+    private const int IdleTimeoutMilliseconds = 60_000;
+
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly ReconnectBackoff _backoff = new(options.Value.ReconnectMaxDelay);
     private Connection? _connection;
@@ -141,6 +143,8 @@ internal sealed class AmqpNetLiteTransport(IOptions<AmqpRedirectOptions> options
             factory.AMQP.HostName = $"vhost:{settings.VirtualHost}";
         }
 
+        // a dead or half-open peer closes the connection after this long, so the loops reconnect instead of waiting forever
+        factory.AMQP.IdleTimeout = IdleTimeoutMilliseconds;
         return factory;
     }
 
@@ -201,7 +205,7 @@ internal sealed class AmqpNetLiteTransport(IOptions<AmqpRedirectOptions> options
 
         public void Accept(IncomingMessage message) => link.Accept((Message)message.Handle);
 
-        public void Release(IncomingMessage message) => link.Release((Message)message.Handle);
+        public void Release(IncomingMessage message) => link.Modify((Message)message.Handle, deliveryFailed: true);
 
         public void Reject(IncomingMessage message) => link.Reject((Message)message.Handle);
 

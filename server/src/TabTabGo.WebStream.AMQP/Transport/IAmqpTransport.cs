@@ -34,7 +34,10 @@ internal interface IAmqpReceiver : IAsyncDisposable
     /// <summary>The message was delivered: the broker removes it.</summary>
     void Accept(IncomingMessage message);
 
-    /// <summary>The delivery failed: the broker makes the message available again.</summary>
+    /// <summary>
+    /// The delivery failed: the message is settled as <c>modified</c> with delivery-failed, so the broker makes it available
+    /// again and counts the attempt (a plain <c>released</c> is not counted, and the delivery count would never grow).
+    /// </summary>
     void Release(IncomingMessage message);
 
     /// <summary>The message can never be delivered: the broker dead-letters or drops it.</summary>

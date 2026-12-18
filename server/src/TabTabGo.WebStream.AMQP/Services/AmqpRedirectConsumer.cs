@@ -15,7 +15,8 @@ namespace TabTabGo.WebStream.AMQP.Services;
 /// <summary>
 /// Receives the redirected pushes of the other instances and delivers them locally, through <see cref="ILocalPushEvent"/>
 /// only, so a forwarded push is never stored or forwarded again. At least once: a message is accepted after local delivery;
-/// a malformed or badly signed one is rejected; a failed delivery is released until <c>MaxDeliveryAttempts</c>, then rejected.
+/// a malformed, badly signed or (with a secret) stale one is rejected, whatever goes wrong while reading it; a failed delivery
+/// is settled as modified with delivery-failed until <c>MaxDeliveryAttempts</c>, then rejected.
 /// A message this instance published, and a repeat of an id seen in the last ten minutes, are accepted without delivery.
 /// The loop never stops for a bad message, and a broker that is down never blocks host start.
 /// </summary>
@@ -27,6 +28,7 @@ internal sealed class AmqpRedirectConsumer(
     ILogger<AmqpRedirectConsumer>? logger = null) : BackgroundService
 {
     private static readonly TimeSpan SeenWindow = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan MaxAge = TimeSpan.FromMinutes(5);
     private const int SeenCeiling = 50_000;
 
     private readonly Dictionary<Guid, DateTimeOffset> _seen = [];
@@ -95,7 +97,18 @@ internal sealed class AmqpRedirectConsumer(
     private async Task Handle(IAmqpReceiver receiver, IncomingMessage message, AmqpRedirectOptions settings)
     {
         using var activity = StartSpan(message);
-        var outcome = await Decide(message, settings).ConfigureAwait(false);
+        Outcome outcome;
+        try
+        {
+            outcome = await Decide(message, settings).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            // one bad message must never stop the loop or leave the message unsettled (the broker would redeliver it forever)
+            logger?.LogWarning(exception, "AMQP redirect message rejected: unexpected {ErrorType} while handling it", exception.GetType().Name);
+            outcome = Outcome.Rejected;
+        }
+
         try
         {
             switch (outcome)
@@ -128,20 +141,27 @@ internal sealed class AmqpRedirectConsumer(
             return Outcome.Rejected;
         }
 
-        if (!string.IsNullOrEmpty(settings.SharedSecret) && !HasValidSignature(message, settings.SharedSecret))
-        {
-            logger?.LogWarning("AMQP redirect message rejected: the signature is missing or wrong");
-            return Outcome.Rejected;
-        }
-
         DecodedPush push;
         try
         {
+            if (!string.IsNullOrEmpty(settings.SharedSecret) && !HasValidSignature(message, settings.SharedSecret))
+            {
+                logger?.LogWarning("AMQP redirect message rejected: the signature is missing or wrong");
+                return Outcome.Rejected;
+            }
+
             push = WireCodec.Decode(message.Body);
         }
-        catch (FormatException exception)
+        catch (Exception exception)
         {
-            logger?.LogWarning("AMQP redirect message rejected: {Reason}", exception.Message);
+            logger?.LogWarning("AMQP redirect message rejected: {Reason}", exception is FormatException ? exception.Message : exception.GetType().Name);
+            return Outcome.Rejected;
+        }
+
+        // a signature proves who sent it, not when: with a secret a message must be recent, so a captured one cannot be replayed later
+        if (!string.IsNullOrEmpty(settings.SharedSecret) && (push.SentAt is not { } sentAt || timeProvider.GetUtcNow() - sentAt > MaxAge))
+        {
+            logger?.LogWarning("AMQP redirect message rejected: it has no send time or is older than {MaxAge}", MaxAge);
             return Outcome.Rejected;
         }
 

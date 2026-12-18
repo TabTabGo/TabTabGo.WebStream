@@ -24,6 +24,13 @@ internal sealed class AmqpRedirectOptionsValidator(IHostEnvironment? environment
             failures.Add("WebStream:Amqp:UseTls may be turned off only in the Development environment.");
         }
 
+        if (string.IsNullOrWhiteSpace(options.SharedSecret) && environment?.IsDevelopment() != true)
+        {
+            failures.Add(
+                "WebStream:Amqp:SharedSecret is required outside the Development environment: set it from the secret store "
+                + "(WebStream__Amqp__SharedSecret), and add a broker ACL on the publish address.");
+        }
+
         if (string.IsNullOrWhiteSpace(options.PublishAddress))
         {
             failures.Add("WebStream:Amqp:PublishAddress is required.");

@@ -14,7 +14,7 @@ internal sealed record DecodedPush(string? Origin, IReadOnlyList<string>? Connec
     DateTimeOffset? SentAt = null);
 
 /// <summary>
-/// The wire contract. v2 is System.Text.Json: <c>{ "v": 2, origin, connectionIds?, users?, message: { id, eventName, data } }</c>,
+/// The wire contract. v2 is System.Text.Json: <c>{ "v": 2, origin, sentAt?, connectionIds?, users?, message: { id, eventName, data } }</c>,
 /// with <c>data</c> serialised verbatim so the client receives the original payload shape. The v1 shape written by 0.1.x
 /// (Newtonsoft, PascalCase, no version) is still read.
 /// </summary>
@@ -30,11 +30,11 @@ internal static class WireCodec
     public static byte[] Encode(string origin, IReadOnlyList<string>? connectionIds, IReadOnlyList<UserIdData>? users, WebStreamMessage message,
         DateTimeOffset? sentAt = null)
     {
-        _ = sentAt; // TODO: red stub for R-33
         var envelope = new WireEnvelope
         {
             V = Version,
             Origin = origin,
+            SentAt = sentAt,
             ConnectionIds = connectionIds?.ToList(),
             Users = users?.Select(u => new WireUser { UserId = u.UserId, TenantId = u.TenantId }).ToList(),
             Message = new WireBody
@@ -68,13 +68,13 @@ internal static class WireCodec
                 }
 
                 var envelope = root.Deserialize<WireEnvelope>(Options) ?? throw new FormatException("Empty envelope.");
-                return Build(envelope.Origin, envelope.ConnectionIds, envelope.Users, envelope.Message);
+                return Build(envelope.Origin, envelope.SentAt, envelope.ConnectionIds, envelope.Users, envelope.Message);
             }
 
             if (root.EnumerateObject().Any(p => string.Equals(p.Name, "WebStreamMessage", StringComparison.OrdinalIgnoreCase)))
             {
                 var legacy = root.Deserialize<LegacyEnvelope>(Options) ?? throw new FormatException("Empty envelope.");
-                return Build(null, legacy.ConnectionsId, legacy.UserIdData, legacy.WebStreamMessage);
+                return Build(null, null, legacy.ConnectionsId, legacy.UserIdData, legacy.WebStreamMessage);
             }
 
             throw new FormatException("The body is neither a v2 nor a v1 redirected push.");
@@ -85,8 +85,19 @@ internal static class WireCodec
         }
     }
 
-    private static DecodedPush Build(string? origin, List<string>? connectionIds, List<WireUser>? users, WireBody? message)
+    private static DecodedPush Build(string? origin, DateTimeOffset? sentAt, List<string>? connectionIds, List<WireUser>? users, WireBody? message)
     {
+        // a null entry is a malformed body: it must be a FormatException, never a NullReferenceException further on
+        if (connectionIds is not null && connectionIds.Any(id => id is null))
+        {
+            throw new FormatException("A connection id is null.");
+        }
+
+        if (users is not null && users.Any(user => user is null))
+        {
+            throw new FormatException("A user is null.");
+        }
+
         if (message is null || string.IsNullOrEmpty(message.EventName))
         {
             throw new FormatException("The message has no event name.");
@@ -105,7 +116,8 @@ internal static class WireCodec
             origin,
             hasConnections ? connectionIds : null,
             hasUsers ? users!.Select(u => UserIdData.From(u.UserId ?? string.Empty, u.TenantId)).ToList() : null,
-            webStreamMessage);
+            webStreamMessage,
+            sentAt);
     }
 
     private sealed class WireEnvelope
@@ -113,6 +125,8 @@ internal static class WireCodec
         public int V { get; set; }
 
         public string? Origin { get; set; }
+
+        public DateTimeOffset? SentAt { get; set; }
 
         public List<string>? ConnectionIds { get; set; }
 
