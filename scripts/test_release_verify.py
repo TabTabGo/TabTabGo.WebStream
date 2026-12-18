@@ -395,6 +395,13 @@ class ReleaseContentTests(unittest.TestCase):
         self.assertIn("scripts/coverage-gate.py", text)
         self.assertNotIn("continue-on-error", text)
 
+    def test_the_repository_licence_is_mit_as_the_packages_declare(self):
+        licence = (REPO / "LICENSE").read_text()
+        self.assertTrue(licence.lstrip().startswith("MIT License"))
+        self.assertIn("Copyright (c) 2026 TabTabGo", licence)
+        self.assertNotIn("GNU GENERAL PUBLIC LICENSE", licence)
+        self.assertIn("<PackageLicenseExpression>MIT</PackageLicenseExpression>", (REPO / "server" / "src" / "Directory.Build.props").read_text())
+
     def test_the_secret_scan_comment_does_not_claim_leaks_in_the_history(self):
         text = (REPO / ".github" / "workflows" / "ci.yml").read_text()
         self.assertNotIn("already-reported", text)

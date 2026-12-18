@@ -19,7 +19,6 @@ public sealed class SampleFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
-        builder.UseSetting("WebStream:Hub:SendHandshake", "true");
         builder.UseSetting("ConnectionStrings:Sample", $"Data Source={_database}");
     }
 

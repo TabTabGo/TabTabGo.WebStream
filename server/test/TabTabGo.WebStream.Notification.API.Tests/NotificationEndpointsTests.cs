@@ -134,6 +134,53 @@ public class NotificationEndpointsTests
         Assert.Equal("InvalidRequest", body.GetProperty("code").GetString());
     }
 
+    [Fact]
+    public async Task Search_OrderByCreatedDate_Ok()
+    {
+        await using var host = await ApiHost.StartAsync();
+        var first = host.Seed(notified: new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc));
+        var second = host.Seed(notified: new DateTime(2026, 12, 2, 0, 0, 0, DateTimeKind.Utc));
+
+        var desc = await ApiHost.Json(await host.Client().GetAsync("api/v1/notifications?orderBy=CreatedDate&orderDirection=Desc"));
+        var asc = await ApiHost.Json(await host.Client().GetAsync("api/v1/notifications?orderBy=CreatedDate&orderDirection=Asc"));
+
+        Assert.Equal([second, first], desc.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("id").GetGuid()).ToArray());
+        Assert.Equal([first, second], asc.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("id").GetGuid()).ToArray());
+    }
+
+    [Fact]
+    public async Task Search_ABadRequest_Is400WithoutInternalArgumentNames()
+    {
+        await using var host = await ApiHost.StartAsync();
+
+        var unknownOrder = await ApiHost.Json(await host.Client().GetAsync("api/v1/notifications?orderBy=password"));
+        var pageOutOfRange = await ApiHost.Json(await host.Client().GetAsync("api/v1/notifications?page=2000000000&pageSize=100"));
+
+        Assert.DoesNotContain("Parameter", unknownOrder.GetProperty("message").GetString());
+        Assert.DoesNotContain("Parameter", pageOutOfRange.GetProperty("message").GetString());
+        Assert.DoesNotContain("pagingParameters", unknownOrder.GetRawText() + pageOutOfRange.GetRawText());
+    }
+
+    [Fact]
+    public async Task DateTimes_AreUtcWithZ_OnFirstAndRepeatedRead()
+    {
+        await using var host = await ApiHost.StartAsync();
+        var id = host.Seed();
+        var client = host.Client();
+
+        var first = await ApiHost.Json(await client.PostAsync($"api/v1/notifications/{id}/read", null));
+        var repeat = await ApiHost.Json(await client.PostAsync($"api/v1/notifications/{id}/read", null));
+        var fetched = await ApiHost.Json(await client.GetAsync($"api/v1/notifications/{id}"));
+
+        foreach (var dto in new[] { first, repeat, fetched })
+        {
+            Assert.EndsWith("Z", dto.GetProperty("notifiedDateTime").GetString());
+            Assert.EndsWith("Z", dto.GetProperty("readDateTime").GetString());
+        }
+
+        Assert.Equal(first.GetProperty("readDateTime").GetString(), repeat.GetProperty("readDateTime").GetString());
+    }
+
     // ---- get ---------------------------------------------------------------------------------------------------------
 
     [Fact]

@@ -176,6 +176,7 @@ public class DefaultNotificationServicesTests
     [InlineData("READDATETIME", "ReadDateTime")]
     [InlineData("Status", "Status")]
     [InlineData("eventName", "NotificationMessage.EventName")]
+    [InlineData("CreatedDate", "NotifiedDateTime")]
     public async Task Search_AllowedOrderBy_IsMappedToTheProperty(string requested, string expected)
     {
         await Search(paging: new PagingOptionRequest { Page = 1, PageSize = 10, OrderBy = requested, OrderDirection = "DESC" });
@@ -194,6 +195,27 @@ public class DefaultNotificationServicesTests
             () => Search(paging: new PagingOptionRequest { Page = 1, PageSize = 10, OrderBy = requested }));
 
         Assert.Contains("orderBy", failure.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Search_OrderByCreatedDate_Ok()
+    {
+        // Lisa sends OrderBy=CreatedDate&OrderDirection=Desc
+        await Search(paging: new PagingOptionRequest { Page = 1, PageSize = 10, OrderBy = "CreatedDate", OrderDirection = "Desc" });
+
+        // the DTO's createdDate is the notified time (WS-70), so that is what it sorts on
+        Assert.Equal("NotifiedDateTime", _orderBy);
+        Assert.True(_isDesc);
+    }
+
+    [Fact]
+    public async Task Search_RequestErrors_DoNotNameInternalArguments()
+    {
+        var failure = await Assert.ThrowsAsync<NotificationRequestException>(
+            () => Search(paging: new PagingOptionRequest { Page = 1, PageSize = 10, OrderBy = "password" }));
+
+        Assert.DoesNotContain("Parameter", failure.Message);
+        Assert.Null(failure.ParamName);
     }
 
     [Fact]
