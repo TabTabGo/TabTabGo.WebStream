@@ -232,6 +232,23 @@ class PackageSetTests(unittest.TestCase):
         with self.assertRaisesRegex(rv.ReleaseError, "WebPubSub"):
             self.check()
 
+    def test_package_ids_are_compared_without_regard_to_case(self):
+        # NuGet ids are case-insensitive: a lower-case id must not slip past the rule
+        for dependency in ("tabtabgo.webstream.signalr", "awssdk.core", "microsoft.azure.signalr", "AZURE.MESSAGING.WEBPUBSUB"):
+            with self.subTest(dependency):
+                self.tmp.cleanup()
+                self.tmp = tempfile.TemporaryDirectory()
+                self.out = pathlib.Path(self.tmp.name)
+                self.IDS = ["TabTabGo.WebStream"]
+                self.pack("TabTabGo.WebStream", deps=[dependency])
+                with self.assertRaises(rv.ReleaseError):
+                    self.check()
+
+    def test_a_package_may_be_named_in_any_case_for_its_own_dependencies(self):
+        self.IDS = ["tabtabgo.webstream.signalr"]
+        self.pack("tabtabgo.webstream.signalr", deps=["TabTabGo.WebStream.SignalR"])
+        self.check()
+
     def test_the_azure_signalr_service_sdk_is_never_a_dependency(self):
         self.IDS = ["TabTabGo.WebStream.SignalR"]
         self.pack("TabTabGo.WebStream.SignalR", deps=["Microsoft.Azure.SignalR"])

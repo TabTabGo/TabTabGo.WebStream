@@ -73,6 +73,18 @@ public sealed class ApiHost : IAsyncDisposable
             .AddNotifications(options)
             .UseEntityFrameworkCore<TestWebStreamDbContext>();
         var app = builder.Build();
+        // what a host's exception handler does: the caller sees a 500 and never the exception message
+        app.Use(async (context, next) =>
+        {
+            try
+            {
+                await next(context);
+            }
+            catch (Exception)
+            {
+                context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+            }
+        });
         app.UseAuthentication();
         app.UseAuthorization();
         if (mapRoutes)

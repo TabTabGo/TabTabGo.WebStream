@@ -112,6 +112,28 @@ public class NotificationEndpointsTests
         Assert.Equal(1, read.GetProperty("totalItems").GetInt32());
     }
 
+    [Fact]
+    public async Task Search_UnexpectedArgumentException_Is500_AndItsMessageNeverReachesTheClient()
+    {
+        await using var host = await ApiHost.StartAsync((services, _) => services.AddScoped<INotificationServices<UserIdData>, ArgumentFailingServices>());
+
+        var response = await host.Client().GetAsync("api/v1/notifications");
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.DoesNotContain("internal detail", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Search_ALibraryRequestError_Is400WithItsMessageAndCode()
+    {
+        await using var host = await ApiHost.StartAsync();
+
+        var body = await ApiHost.Json(await host.Client().GetAsync("api/v1/notifications?orderBy=password"));
+
+        Assert.Contains("orderBy", body.GetProperty("message").GetString(), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("InvalidRequest", body.GetProperty("code").GetString());
+    }
+
     // ---- get ---------------------------------------------------------------------------------------------------------
 
     [Fact]
@@ -319,8 +341,10 @@ public class NotificationEndpointsTests
             services.AddScoped<INotificationServices<UserIdData>, ThrowingServices>();
         });
 
-        // the TestServer hands an unhandled exception to the caller; a real host answers 500
-        await Assert.ThrowsAsync<InvalidOperationException>(() => host.Client().PostAsync("api/v1/notifications/read", null));
+        var response = await host.Client().PostAsync("api/v1/notifications/read", null);
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.DoesNotContain("service failed", await response.Content.ReadAsStringAsync());
         Assert.Equal(["begin", "rollback"], log.Calls);
     }
 
@@ -363,12 +387,12 @@ public class NotificationEndpointsTests
         Assert.DoesNotContain(routes, r => r.Method == "PUT");
     }
 
-    [Fact]
-    public async Task Handlers_CallOnlyScopedRepositoryMembers()
+    /// <summary>
+    /// A repository that answers only the scoped members. It is registered scoped, so the container disposes it at the end of every
+    /// request: <c>Dispose</c> must be allowed, or the strict mock throws from the container.
+    /// </summary>
+    private static Mock<INotificationUserRepository> StrictRepository(UserIdData user, Guid id, NotificationUser row)
     {
-        var user = UserIdData.From(Alice, Tenant1);
-        var id = Guid.NewGuid();
-        var row = new NotificationUser { UserId = Alice, TenantId = Tenant1, NotificationMessageId = id, NotificationMessage = new NotificationMessage { Id = id, EventName = "e", Message = "m" } };
         var repository = new Mock<INotificationUserRepository>(MockBehavior.Strict);
         repository.Setup(r => r.GetByUserIdAndNotificationIdAsync(user, id, It.IsAny<CancellationToken>())).ReturnsAsync(row);
         repository.Setup(r => r.UpdateAsync(row, It.IsAny<CancellationToken>())).ReturnsAsync(row);
@@ -377,6 +401,30 @@ public class NotificationEndpointsTests
                 It.Is<List<System.Linq.Expressions.Expression<Func<NotificationUser, bool>>>>(c => c.Count >= 1),
                 It.IsAny<string?>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new PageList<NotificationUser>([row], 1, 20, 1));
+        return repository;
+    }
+
+    [Fact]
+    public void StrictRepository_DisposedWithItsScope_DoesNotThrow()
+    {
+        var id = Guid.NewGuid();
+        var row = new NotificationUser { UserId = Alice, TenantId = Tenant1, NotificationMessageId = id };
+        var repository = StrictRepository(UserIdData.From(Alice, Tenant1), id, row);
+        var services = new ServiceCollection().AddScoped(_ => repository.Object).BuildServiceProvider();
+
+        var scope = services.CreateScope();
+        _ = scope.ServiceProvider.GetRequiredService<INotificationUserRepository>();
+
+        scope.Dispose();
+    }
+
+    [Fact]
+    public async Task Handlers_CallOnlyScopedRepositoryMembers()
+    {
+        var user = UserIdData.From(Alice, Tenant1);
+        var id = Guid.NewGuid();
+        var row = new NotificationUser { UserId = Alice, TenantId = Tenant1, NotificationMessageId = id, NotificationMessage = new NotificationMessage { Id = id, EventName = "e", Message = "m" } };
+        var repository = StrictRepository(user, id, row);
         await using var host = await ApiHost.StartAsync((services, _) => services.AddScoped(_ => repository.Object));
         var client = host.Client();
 
@@ -391,6 +439,17 @@ public class NotificationEndpointsTests
 
         // a strict mock answers any unscoped member with an exception, which would surface as a 500
         Assert.Equal([HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.NoContent, HttpStatusCode.OK], statuses);
+    }
+
+    private sealed class ArgumentFailingServices : INotificationServices<UserIdData>
+    {
+        public Task ReadAllNotifications(UserIdData userKey, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public Task ReadNotification(NotificationUser notificationUser, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public Task<PageList<NotificationUser>> GetUserNotifications(UserIdData userId, UserNotificationFilter filters,
+            TabTabGo.Core.ViewModels.PagingOptionRequest pagingParameters, CancellationToken cancellationToken = default) =>
+            throw new ArgumentException("internal detail");
     }
 
     private sealed class ThrowingServices : INotificationServices<UserIdData>

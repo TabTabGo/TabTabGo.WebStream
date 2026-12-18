@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using TabTabGo.WebStream.AMQP.Diagnostics;
 using TabTabGo.WebStream.AMQP.Transport;
@@ -15,8 +16,14 @@ namespace TabTabGo.WebStream.AMQP.Services;
 /// The message carries this instance's id (so it is not delivered again here), the W3C trace context and, when a shared
 /// secret is set, an HMAC-SHA256 signature of the body.
 /// </summary>
-internal sealed class AmqpPushRedirect(IAmqpTransport transport, IOptions<AmqpRedirectOptions> options) : IPushEvent
+internal sealed class AmqpPushRedirect(
+    IAmqpTransport transport,
+    IOptions<AmqpRedirectOptions> options,
+    TimeProvider? timeProvider = null,
+    ILogger<AmqpPushRedirect>? logger = null) : IPushEvent
 {
+    private readonly object _red = (timeProvider, logger); // TODO: red stub for R-31 / R-33
+
     public const string SignatureProperty = "ws-sig";
 
     public Task PushAsync(IEnumerable<string> connectionIds, WebStreamMessage message, CancellationToken cancellationToken = default) =>

@@ -51,6 +51,17 @@ public class WireCodecTests
     }
 
     [Fact]
+    public void Wire_SentAt_RoundTripsInTheEnvelope()
+    {
+        var sentAt = new DateTimeOffset(2026, 12, 18, 9, 30, 0, TimeSpan.Zero);
+
+        var decoded = WireCodec.Decode(WireCodec.Encode("n", ["c1"], null, new WebStreamMessage("evt", 1), sentAt));
+
+        Assert.Equal(sentAt, decoded.SentAt);
+        Assert.Contains("\"sentAt\"", Encoding.UTF8.GetString(WireCodec.Encode("n", ["c1"], null, new WebStreamMessage("evt", 1), sentAt)));
+    }
+
+    [Fact]
     public void Consumer_V1Message_StillDelivered()
     {
         // the 0.1.x publisher wrote Newtonsoft's default shape
@@ -90,6 +101,10 @@ public class WireCodecTests
     [InlineData("{\"v\":2,\"connectionIds\":[\"c\"],\"message\":{\"id\":\"00000000-0000-0000-0000-000000000001\"}}")]
     [InlineData("{\"v\":3,\"connectionIds\":[\"c\"],\"message\":{\"eventName\":\"e\"}}")]
     [InlineData("{\"ConnectionsId\":[\"c\"]}")]
+    // R-29: a null entry is a malformed body, never an exception of another type
+    [InlineData("{\"v\":2,\"origin\":\"x\",\"users\":[null],\"message\":{\"eventName\":\"e\"}}")]
+    [InlineData("{\"WebStreamMessage\":{\"EventName\":\"e\"},\"UserIdData\":[null]}")]
+    [InlineData("{\"v\":2,\"origin\":\"x\",\"connectionIds\":[null],\"message\":{\"eventName\":\"e\"}}")]
     public void Decode_Malformed_Throws(string body)
     {
         Assert.Throws<FormatException>(() => WireCodec.Decode(Encoding.UTF8.GetBytes(body)));

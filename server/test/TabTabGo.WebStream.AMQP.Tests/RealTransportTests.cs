@@ -173,7 +173,32 @@ public sealed class RealTransportTests
         Assert.Equal("00-x-y-01", a.Properties["traceparent"]);
         Assert.Equal(0, a.DeliveryCount);
         await Eventually(() => broker.Settlements.Count == 3);
-        Assert.Equal(["Accepted", "Rejected", "Released"], broker.Settlements);
+        Assert.Equal(["Accepted", "Rejected", "Modified"], broker.Settlements);
+    }
+
+    [Fact]
+    public async Task Receiver_FailedDelivery_IsModifiedWithDeliveryFailed()
+    {
+        // `released` does not count as a delivery attempt; `modified` with delivery-failed does, so MaxDeliveryAttempts is reached
+        using var broker = new InProcessBroker();
+        await using var transport = Transport(Settings(broker.Port));
+        await using var receiver = await transport.OpenReceiverAsync(CancellationToken.None);
+        broker.Outbox.Writer.TryWrite(new Message(Encoding.UTF8.GetBytes("a")));
+
+        var message = await receiver.ReceiveAsync(CancellationToken.None);
+        receiver.Release(message!);
+
+        await Eventually(() => broker.Settlements.Count == 1);
+        Assert.Equal(["Modified"], broker.Settlements);
+        Assert.Equal([true], broker.ModifiedDeliveryFailed);
+    }
+
+    [Fact]
+    public void Factory_SetsTheIdleTimeoutSoADeadPeerIsNoticed()
+    {
+        var factory = AmqpNetLiteTransport.CreateFactory(Settings(5671));
+
+        Assert.Equal(60_000, factory.AMQP.IdleTimeout);
     }
 
     [Fact]

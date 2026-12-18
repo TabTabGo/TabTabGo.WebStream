@@ -163,4 +163,57 @@ public class UseEntityFrameworkCoreTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => port.BeginTransactionAsync());
         await port.RollbackAsync();
     }
+
+    [Fact]
+    public async Task SaveBoundary_JoinsATransactionThatIsAlreadyOpen_AndLeavesTheEndToItsOwner()
+    {
+        using var host = new NotificationHost();
+        using var scope = host.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<TestWebStreamDbContext>();
+        var port = scope.ServiceProvider.GetRequiredService<INotificationUnitOfWork>();
+        await using var outer = await context.Database.BeginTransactionAsync();
+
+        await port.BeginTransactionAsync();
+        context.Add(new NotificationMessage { Id = Guid.NewGuid(), EventName = "e", Message = "m" });
+        await port.CommitAsync();
+
+        Assert.Same(outer, context.Database.CurrentTransaction);
+        await outer.RollbackAsync();
+        using var reader = host.Fresh();
+        Assert.Empty(reader.Set<NotificationMessage>());
+    }
+
+    [Fact]
+    public async Task SaveBoundary_JoinedRollback_DoesNotEndTheOuterTransaction()
+    {
+        using var host = new NotificationHost();
+        using var scope = host.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<TestWebStreamDbContext>();
+        var port = scope.ServiceProvider.GetRequiredService<INotificationUnitOfWork>();
+        await using var outer = await context.Database.BeginTransactionAsync();
+
+        await port.BeginTransactionAsync();
+        await port.RollbackAsync();
+        context.Add(new NotificationMessage { Id = Guid.NewGuid(), EventName = "e", Message = "m" });
+        await context.SaveChangesAsync();
+
+        Assert.Same(outer, context.Database.CurrentTransaction);
+        await outer.CommitAsync();
+        using var reader = host.Fresh();
+        Assert.Single(reader.Set<NotificationMessage>());
+    }
+
+    [Fact]
+    public async Task SaveBoundary_BeginTwiceOnAJoinedTransaction_Throws()
+    {
+        using var host = new NotificationHost();
+        using var scope = host.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<TestWebStreamDbContext>();
+        var port = scope.ServiceProvider.GetRequiredService<INotificationUnitOfWork>();
+        await using var outer = await context.Database.BeginTransactionAsync();
+
+        await port.BeginTransactionAsync();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => port.BeginTransactionAsync());
+    }
 }

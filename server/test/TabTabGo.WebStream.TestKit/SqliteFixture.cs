@@ -32,5 +32,22 @@ public sealed class SqliteFixture : IDisposable
         return new TestWebStreamDbContext(options);
     }
 
+    /// <summary>
+    /// Builds the model on a fresh internal service provider (so EF's per-process model cache cannot hide it) and returns the
+    /// messages of the model warnings with the given EF event id, for example 10620 (a converted collection without a comparer).
+    /// </summary>
+    public List<string> ModelWarnings(int eventId)
+    {
+        var logged = new List<string>();
+        var options = new DbContextOptionsBuilder<TestWebStreamDbContext>()
+            .UseSqlite(_connection)
+            .EnableServiceProviderCaching(false)
+            .LogTo(logged.Add, (id, _) => id.Id == eventId)
+            .Options;
+        using var context = new TestWebStreamDbContext(options);
+        _ = context.Model;
+        return logged;
+    }
+
     public void Dispose() => _connection.Dispose();
 }

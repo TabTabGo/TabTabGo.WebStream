@@ -132,7 +132,8 @@ internal sealed class AmqpNetLiteTransport(IOptions<AmqpRedirectOptions> options
         }
     }
 
-    private static async Task<Connection> ConnectAsync(AmqpRedirectOptions settings, CancellationToken cancellationToken)
+    /// <summary>The connection factory of both links: the virtual host and, so a dead peer is noticed, the idle time-out.</summary>
+    internal static ConnectionFactory CreateFactory(AmqpRedirectOptions settings)
     {
         var factory = new ConnectionFactory();
         if (!string.IsNullOrEmpty(settings.VirtualHost))
@@ -140,6 +141,12 @@ internal sealed class AmqpNetLiteTransport(IOptions<AmqpRedirectOptions> options
             factory.AMQP.HostName = $"vhost:{settings.VirtualHost}";
         }
 
+        return factory;
+    }
+
+    private static async Task<Connection> ConnectAsync(AmqpRedirectOptions settings, CancellationToken cancellationToken)
+    {
+        var factory = CreateFactory(settings);
         return await factory.CreateAsync(CreateAddress(settings)).WaitAsync(settings.SendTimeout, cancellationToken).ConfigureAwait(false);
     }
 

@@ -9,7 +9,9 @@ namespace TabTabGo.WebStream.AMQP.Wire;
 /// <param name="ConnectionIds">The target connection ids, when the push named connections.</param>
 /// <param name="Users">The target users, when the push named users.</param>
 /// <param name="Message">The message, with its original id; its data is a <see cref="JsonElement"/>.</param>
-internal sealed record DecodedPush(string? Origin, IReadOnlyList<string>? ConnectionIds, IReadOnlyList<UserIdData>? Users, WebStreamMessage Message);
+/// <param name="SentAt">When the origin published it (UTC), or <c>null</c> for a v1 message.</param>
+internal sealed record DecodedPush(string? Origin, IReadOnlyList<string>? ConnectionIds, IReadOnlyList<UserIdData>? Users, WebStreamMessage Message,
+    DateTimeOffset? SentAt = null);
 
 /// <summary>
 /// The wire contract. v2 is System.Text.Json: <c>{ "v": 2, origin, connectionIds?, users?, message: { id, eventName, data } }</c>,
@@ -25,8 +27,10 @@ internal static class WireCodec
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
-    public static byte[] Encode(string origin, IReadOnlyList<string>? connectionIds, IReadOnlyList<UserIdData>? users, WebStreamMessage message)
+    public static byte[] Encode(string origin, IReadOnlyList<string>? connectionIds, IReadOnlyList<UserIdData>? users, WebStreamMessage message,
+        DateTimeOffset? sentAt = null)
     {
+        _ = sentAt; // TODO: red stub for R-33
         var envelope = new WireEnvelope
         {
             V = Version,

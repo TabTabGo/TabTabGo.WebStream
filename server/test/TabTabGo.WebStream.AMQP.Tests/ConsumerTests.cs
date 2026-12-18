@@ -57,9 +57,11 @@ public sealed class ConsumerTests : IAsyncDisposable
         Assert.True(condition(), "the expected state did not arrive");
     }
 
-    private static OutgoingMessage Wire(string origin, WebStreamMessage message, IReadOnlyList<string>? ids = null, IReadOnlyList<UserIdData>? users = null,
-        IReadOnlyDictionary<string, string>? properties = null) =>
-        new(WireCodec.Encode(origin, ids, users, message), properties ?? new Dictionary<string, string>());
+    private OutgoingMessage Wire(string origin, WebStreamMessage message, IReadOnlyList<string>? ids = null, IReadOnlyList<UserIdData>? users = null,
+        IReadOnlyDictionary<string, string>? properties = null, TimeSpan? age = null) =>
+        new(WireCodec.Encode(origin, ids, users, message, _clock.GetUtcNow() - (age ?? TimeSpan.Zero)), properties ?? new Dictionary<string, string>());
+
+    private static string Sign(string secret, byte[] body) => Convert.ToHexString(HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret), body)).ToLowerInvariant();
 
     private async Task<FakeReceiver> StartedAsync()
     {
@@ -127,6 +129,23 @@ public sealed class ConsumerTests : IAsyncDisposable
         await Eventually(() => receiver.Settlements.Count == 3);
 
         Assert.Equal(["reject", "reject", "accept"], receiver.Settlements);
+        Assert.Single(Delivered);
+    }
+
+    [Theory]
+    [InlineData("{\"v\":2,\"origin\":\"x\",\"users\":[null],\"message\":{\"eventName\":\"e\"}}")]
+    [InlineData("{\"WebStreamMessage\":{\"EventName\":\"e\"},\"UserIdData\":[null]}")]
+    public async Task Consumer_PoisonBody_Rejected_LoopContinues(string poison)
+    {
+        var receiver = await StartedAsync();
+
+        receiver.Enqueue(Encoding.UTF8.GetBytes(poison), new Dictionary<string, string>(), 0);
+        receiver.Enqueue(Wire("node-a", new WebStreamMessage("evt", 1), ids: ["c1"]).Body, new Dictionary<string, string>(), 0);
+        await Eventually(() => receiver.Settlements.Count == 2);
+
+        Assert.Equal(["reject", "accept"], receiver.Settlements);
+        Assert.False(receiver.Closed);
+        Assert.Equal(1, _transport.OpenAttempts);
         Assert.Single(Delivered);
     }
 
@@ -242,7 +261,7 @@ public sealed class ConsumerTests : IAsyncDisposable
     [Fact]
     public async Task Consumer_SignatureRequired_UnsignedRejected()
     {
-        await using var signed = new Signed("signing-key");
+        await using var signed = new Signed("signing-key", _clock);
         var receiver = await signed.StartedAsync();
         var unsigned = Wire("node-a", new WebStreamMessage("evt", 1), ids: ["c1"]);
 
@@ -255,12 +274,42 @@ public sealed class ConsumerTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Consumer_SignedMessageOlderThanMaxAge_Rejected()
+    {
+        await using var signed = new Signed("signing-key", _clock);
+        var receiver = await signed.StartedAsync();
+        var stale = Wire("node-a", new WebStreamMessage("evt", 1), ids: ["c1"], age: TimeSpan.FromMinutes(6));
+        var fresh = Wire("node-a", new WebStreamMessage("evt", 2), ids: ["c1"], age: TimeSpan.FromMinutes(4));
+
+        receiver.Enqueue(stale.Body, new Dictionary<string, string> { ["ws-sig"] = Sign("signing-key", stale.Body) }, 0);
+        receiver.Enqueue(fresh.Body, new Dictionary<string, string> { ["ws-sig"] = Sign("signing-key", fresh.Body) }, 0);
+        await Eventually(() => receiver.Settlements.Count == 2);
+
+        Assert.Equal(["reject", "accept"], receiver.Settlements);
+        Assert.Single(signed.Delivered);
+    }
+
+    [Fact]
+    public async Task Consumer_SignedMessageWithoutSentAt_Rejected()
+    {
+        await using var signed = new Signed("signing-key", _clock);
+        var receiver = await signed.StartedAsync();
+        var body = WireCodec.Encode("node-a", ["c1"], null, new WebStreamMessage("evt", 1));
+
+        receiver.Enqueue(body, new Dictionary<string, string> { ["ws-sig"] = Sign("signing-key", body) }, 0);
+        await Eventually(() => receiver.Settlements.Count == 1);
+
+        Assert.Equal(["reject"], receiver.Settlements);
+        Assert.Empty(signed.Delivered);
+    }
+
+    [Fact]
     public async Task Consumer_ValidSignature_Delivered()
     {
-        await using var signed = new Signed("signing-key");
+        await using var signed = new Signed("signing-key", _clock);
         var receiver = await signed.StartedAsync();
         var message = Wire("node-a", new WebStreamMessage("evt", 1), ids: ["c1"]);
-        var signature = Convert.ToHexString(HMACSHA256.HashData(Encoding.UTF8.GetBytes("signing-key"), message.Body)).ToLowerInvariant();
+        var signature = Sign("signing-key", message.Body);
 
         receiver.Enqueue(message.Body, new Dictionary<string, string> { ["ws-sig"] = signature }, 0);
         await Eventually(() => receiver.Settlements.Count == 1);
@@ -355,11 +404,16 @@ public sealed class ConsumerTests : IAsyncDisposable
     {
         private readonly AmqpRedirectConsumer _consumer;
 
-        public Instance(FakeBroker broker, string id, string? secret = null, bool consume = true)
+        public Instance(FakeBroker broker, string id, string? secret = null, bool consume = true, TimeProvider? clock = null)
         {
             Transport = new FakeTransport(broker);
             var services = new ServiceCollection();
             services.AddSingleton<IAmqpTransport>(Transport);
+            if (clock is not null)
+            {
+                services.AddSingleton(clock);
+            }
+
             services.AddSingleton<DeliveryLog>();
             services.AddWebStream().AddPushEvent<Target>().AddAmqpRedirect(o =>
             {
@@ -394,7 +448,7 @@ public sealed class ConsumerTests : IAsyncDisposable
         private readonly FakeBroker _broker = new();
         private readonly Instance _instance;
 
-        public Signed(string secret) => _instance = new Instance(_broker, "node-b", secret);
+        public Signed(string secret, TimeProvider clock) => _instance = new Instance(_broker, "node-b", secret, clock: clock);
 
         public List<string> Delivered => _instance.Delivered;
 

@@ -190,10 +190,25 @@ public class DefaultNotificationServicesTests
     [InlineData("Id; drop table")]
     public async Task Search_UnknownOrderBy_Throws(string requested)
     {
-        var failure = await Assert.ThrowsAsync<ArgumentException>(
+        var failure = await Assert.ThrowsAsync<NotificationRequestException>(
             () => Search(paging: new PagingOptionRequest { Page = 1, PageSize = 10, OrderBy = requested }));
 
         Assert.Contains("orderBy", failure.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Search_PageOutOfRange_IsANotificationRequestException()
+    {
+        // the pager rejects an offset that does not fit; the service says it in the library's own type
+        _repository.Setup(r => r.GetPageListAsync(It.IsAny<List<Expression<Func<NotificationUser, bool>>>>(), It.IsAny<string?>(), It.IsAny<bool>(),
+                It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new ArgumentOutOfRangeException("pageNumber", "the offset does not fit"));
+
+        var failure = await Assert.ThrowsAsync<NotificationRequestException>(
+            () => Search(paging: new PagingOptionRequest { Page = int.MaxValue, PageSize = 100 }));
+
+        Assert.IsAssignableFrom<ArgumentException>(failure);
+        Assert.Contains("page", failure.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

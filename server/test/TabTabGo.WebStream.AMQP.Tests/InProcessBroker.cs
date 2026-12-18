@@ -32,6 +32,9 @@ internal sealed class InProcessBroker : IDisposable
 
     public List<string> Settlements { get; } = [];
 
+    /// <summary>For each <c>Modified</c> settlement, whether the client marked the delivery as failed.</summary>
+    public List<bool> ModifiedDeliveryFailed { get; } = [];
+
     public Channel<Message> Outbox { get; } = Channel.CreateUnbounded<Message>();
 
     public int ConnectionCount
@@ -89,6 +92,10 @@ internal sealed class InProcessBroker : IDisposable
             lock (broker._gate)
             {
                 broker.Settlements.Add(dispositionContext.DeliveryState.GetType().Name);
+                if (dispositionContext.DeliveryState is Amqp.Framing.Modified modified)
+                {
+                    broker.ModifiedDeliveryFailed.Add(modified.DeliveryFailed);
+                }
             }
 
             dispositionContext.Complete();

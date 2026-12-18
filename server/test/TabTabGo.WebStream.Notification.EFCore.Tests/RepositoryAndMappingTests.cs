@@ -283,4 +283,37 @@ public class RepositoryAndMappingTests
         Assert.Equal(NotificationUserStatus.Read, stored.Status);
         Assert.Equal(firstRead, stored.ReadDateTime);
     }
+
+    [Fact]
+    public void Model_ExtraPropertiesHaveAComparer_NoWarning10620()
+    {
+        using var database = new TabTabGo.WebStream.TestKit.SqliteFixture();
+
+        Assert.Empty(database.ModelWarnings(10620));
+    }
+
+    [Fact]
+    public void ExtraProperties_ChangedInPlace_IsSaved()
+    {
+        using var database = new TabTabGo.WebStream.TestKit.SqliteFixture();
+        var id = Guid.NewGuid();
+        using (var writer = database.CreateContext())
+        {
+            writer.Add(new NotificationMessage { Id = id, EventName = "e", Message = "m", ExtraProperties = new Dictionary<string, object> { ["a"] = "1" } });
+            writer.SaveChanges();
+        }
+
+        using (var editor = database.CreateContext())
+        {
+            var message = editor.Set<NotificationMessage>().Single(m => m.Id == id);
+            message.ExtraProperties["a"] = "2";
+            message.ExtraProperties["b"] = "3";
+            Assert.Equal(1, editor.SaveChanges());
+        }
+
+        using var reader = database.CreateContext();
+        var stored = reader.Set<NotificationMessage>().Single(m => m.Id == id).ExtraProperties;
+        Assert.Equal("2", stored["a"].ToString());
+        Assert.Equal("3", stored["b"].ToString());
+    }
 }

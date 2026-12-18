@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using TabTabGo.WebStream.AMQP.Services;
 using TabTabGo.WebStream.AMQP.Wire;
@@ -16,10 +17,12 @@ public class PushRedirectTests
     private readonly FakeBroker _broker = new();
     private readonly FakeTransport _transport;
     private readonly AmqpRedirectOptions _options = new() { Host = "h", PublishAddress = "/p", ConsumeAddress = "/c", InstanceId = "node-a" };
+    private readonly Microsoft.Extensions.Time.Testing.FakeTimeProvider _clock = new(new DateTimeOffset(2026, 12, 18, 9, 0, 0, TimeSpan.Zero));
+    private readonly Microsoft.Extensions.Logging.Testing.FakeLogger<AmqpPushRedirect> _logger = new();
 
     public PushRedirectTests() => _transport = new FakeTransport(_broker);
 
-    private AmqpPushRedirect Redirect() => new(_transport, Microsoft.Extensions.Options.Options.Create(_options));
+    private AmqpPushRedirect Redirect() => new(_transport, Microsoft.Extensions.Options.Options.Create(_options), _clock, _logger);
 
     private DecodedPush Last() => WireCodec.Decode(_broker.Published[^1].Body);
 
@@ -92,11 +95,100 @@ public class PushRedirectTests
     }
 
     [Fact]
-    public async Task Redirect_SendFails_Propagates()
+    public async Task Redirect_BrokerDown_ReturnsAndCountsFailure()
     {
         _transport.SendFailure = new TimeoutException("broker down");
+        var message = new WebStreamMessage("evt", "private-payload");
+        var counted = new List<string>();
+        using var meters = new System.Diagnostics.Metrics.MeterListener();
+        meters.InstrumentPublished = (instrument, l) =>
+        {
+            if (instrument.Name == "webstream.amqp.publish.count")
+            {
+                l.EnableMeasurementEvents(instrument);
+            }
+        };
+        meters.SetMeasurementEventCallback<long>((_, value, tags, _) => counted.Add($"{tags.ToArray().Single().Value}:{value}"));
+        meters.Start();
 
-        await Assert.ThrowsAsync<TimeoutException>(() => Redirect().PushAsync("c1", new WebStreamMessage("evt", 1)));
+        await Redirect().PushAsync("c1", message);
+        await Redirect().PushToUserAsync(Alice, message);
+
+        Assert.Equal(["failure:1", "failure:1"], counted);
+        var warnings = _logger.Collector.GetSnapshot().Where(r => r.Level == Microsoft.Extensions.Logging.LogLevel.Warning).ToList();
+        Assert.Equal(2, warnings.Count);
+        Assert.All(warnings, w =>
+        {
+            Assert.Contains("evt", w.Message);
+            Assert.Contains(message.Id.ToString(), w.Message);
+            Assert.DoesNotContain("private-payload", w.Message);
+        });
+    }
+
+    [Fact]
+    public async Task Redirect_Cancelled_StillThrows()
+    {
+        _transport.SendFailure = new TimeoutException("broker down");
+        using var source = new CancellationTokenSource();
+        source.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Redirect().PushAsync("c1", new WebStreamMessage("evt", 1), source.Token));
+    }
+
+    [Fact]
+    public async Task Redirect_StampsSentAtFromTheClock_UnderTheSignature()
+    {
+        _options.SharedSecret = "signing-key";
+
+        await Redirect().PushAsync("c1", new WebStreamMessage("evt", 1));
+
+        var sent = _broker.Published.Single();
+        Assert.Equal(_clock.GetUtcNow(), WireCodec.Decode(sent.Body).SentAt);
+        var expected = Convert.ToHexString(HMACSHA256.HashData(Encoding.UTF8.GetBytes("signing-key"), sent.Body)).ToLowerInvariant();
+        Assert.Equal(expected, sent.Properties["ws-sig"]);
+    }
+
+    [Fact]
+    public async Task PushPipeline_WithAmqp_BrokerDown_LocalTargetsStillDeliver()
+    {
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+        _transport.SendFailure = new TimeoutException("broker down");
+        services.AddSingleton<Transport.IAmqpTransport>(_transport);
+        services.AddSingleton<LocalTarget>();
+        services.AddWebStream().AddPushEvent<LocalTarget>().AddAmqpRedirect(o =>
+        {
+            o.Host = "h";
+            o.PublishAddress = "/p";
+            o.ConsumeAddress = "/c";
+            o.InstanceId = "node-a";
+            o.Consume = false;
+        });
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+
+        await scope.ServiceProvider.GetRequiredService<TabTabGo.WebStream.Services.Contract.IPushEvent>().PushToUserAsync(Alice, new WebStreamMessage("evt", 1));
+
+        Assert.Equal(1, _transport.Sends);
+        Assert.Equal(["PushToUserAsync:evt"], provider.GetRequiredService<LocalTarget>().Calls);
+    }
+
+    private sealed class LocalTarget : TabTabGo.WebStream.Services.Contract.IPushEvent
+    {
+        public List<string> Calls { get; } = [];
+
+        public Task PushAsync(IEnumerable<string> connectionIds, WebStreamMessage message, CancellationToken cancellationToken = default) => Record(nameof(PushAsync), message);
+
+        public Task PushAsync(string connectionId, WebStreamMessage message, CancellationToken cancellationToken = default) => Record(nameof(PushAsync), message);
+
+        public Task PushToUserAsync(IEnumerable<UserIdData> userIds, WebStreamMessage message, CancellationToken cancellationToken = default) => Record(nameof(PushToUserAsync), message);
+
+        public Task PushToUserAsync(UserIdData userId, WebStreamMessage message, CancellationToken cancellationToken = default) => Record(nameof(PushToUserAsync), message);
+
+        private Task Record(string method, WebStreamMessage message)
+        {
+            Calls.Add($"{method}:{message.EventName}");
+            return Task.CompletedTask;
+        }
     }
 
     [Fact]
@@ -155,7 +247,7 @@ public class PushRedirectTests
 
         await Redirect().PushAsync("c1", new WebStreamMessage("evt", 1));
         _transport.SendFailure = new InvalidOperationException("x");
-        await Assert.ThrowsAsync<InvalidOperationException>(() => Redirect().PushAsync("c1", new WebStreamMessage("evt", 1)));
+        await Redirect().PushAsync("c1", new WebStreamMessage("evt", 1));
 
         Assert.Equal(["success:1", "failure:1"], counted);
     }

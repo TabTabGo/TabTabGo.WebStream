@@ -19,6 +19,7 @@ public class SetupAndOptionsTests
         Host = "broker.test",
         PublishAddress = "/exchanges/webstream",
         ConsumeAddress = "/queues/webstream.{InstanceId}",
+        SharedSecret = "test-secret",
     };
 
     private static ValidateOptionsResult Validate(AmqpRedirectOptions options, string? environment = "Production")
@@ -106,6 +107,31 @@ public class SetupAndOptionsTests
         Assert.Contains("UseTls", string.Join(' ', production.Failures!));
         Assert.True(development.Succeeded);
         Assert.False(noEnvironment.Succeeded);
+    }
+
+    [Fact]
+    public void Options_Validation_SharedSecretRequiredOutsideDevelopment()
+    {
+        var options = Valid();
+        options.SharedSecret = null;
+
+        var production = Validate(options);
+        var noEnvironment = new AmqpRedirectOptionsValidator().Validate(null, options);
+        options.SharedSecret = "  ";
+        var blank = Validate(options);
+
+        Assert.Contains("WebStream:Amqp:SharedSecret", string.Join(' ', production.Failures!));
+        Assert.False(noEnvironment.Succeeded);
+        Assert.False(blank.Succeeded);
+    }
+
+    [Fact]
+    public void Options_Validation_SharedSecretNotRequiredInDevelopment()
+    {
+        var options = Valid();
+        options.SharedSecret = null;
+
+        Assert.True(Validate(options, "Development").Succeeded);
     }
 
     [Theory]

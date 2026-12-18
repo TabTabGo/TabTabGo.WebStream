@@ -141,4 +141,37 @@ public class ModelTests
         Assert.Same(builder, builder.ApplyWebStreamMessageStorage());
         Assert.Throws<ArgumentNullException>(() => ((ModelBuilder)null!).ApplyWebStreamMessageStorage());
     }
+
+    [Fact]
+    public void Model_ExtraPropertiesHaveAComparer_NoWarning10620()
+    {
+        using var database = new TabTabGo.WebStream.TestKit.SqliteFixture();
+
+        Assert.Empty(database.ModelWarnings(10620));
+    }
+
+    [Fact]
+    public void ExtraProperties_ChangedInPlace_IsSaved()
+    {
+        using var database = new TabTabGo.WebStream.TestKit.SqliteFixture();
+        var id = Guid.NewGuid();
+        using (var writer = database.CreateContext())
+        {
+            writer.Add(new TabTabGo.WebStream.MessageStorage.Entites.UserConnection
+            {
+                Id = id, UserId = "u", TenantId = "t", ConnectionId = "c", ExtraProperties = new Dictionary<string, object> { ["a"] = "1" },
+            });
+            writer.SaveChanges();
+        }
+
+        using (var editor = database.CreateContext())
+        {
+            var connection = editor.Set<TabTabGo.WebStream.MessageStorage.Entites.UserConnection>().Single(c => c.Id == id);
+            connection.ExtraProperties["a"] = "2";
+            Assert.Equal(1, editor.SaveChanges());
+        }
+
+        using var reader = database.CreateContext();
+        Assert.Equal("2", reader.Set<TabTabGo.WebStream.MessageStorage.Entites.UserConnection>().Single(c => c.Id == id).ExtraProperties["a"].ToString());
+    }
 }
