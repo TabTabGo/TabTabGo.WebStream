@@ -1,17 +1,22 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-  </PropertyGroup>
+  
 
 	<ItemGroup>
-		<PackageReference Include="TabTabGo.Data.EF" Version="8.0.0-alpha-8" />
+		<PackageReference Include="TabTabGo.Data.EF" />
 	</ItemGroup>
 
 	<ItemGroup>
 	  <ProjectReference Include="..\TabTabGo.WebStream.MessageStorage\TabTabGo.WebStream.MessageStorage.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <!-- One source for both EF Core packages (ADR 0004): compiled into each as internal types, no copy, no package. -->
+	  <Compile Include="..\..\Shared\EFCore\*.cs" Link="Shared\%(Filename)%(Extension)" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <InternalsVisibleTo Include="TabTabGo.WebStream.MessageStorage.EFCore.Tests" />
 	</ItemGroup>
 
 </Project>

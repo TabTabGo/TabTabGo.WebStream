@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- https://learn.microsoft.com/en-us/dotnet/fundamentals/package-validation/diagnostic-ids -->
+<Suppressions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <!-- WB-S1: legacy setup builder removed; use AddMessageStorage() -->
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:TabTabGo.WebStream.MessageStorage.Builders.StorageConnectionManagerBuilder</Target>
+    <Left>lib/net8.0/TabTabGo.WebStream.MessageStorage.dll</Left>
+    <Right>lib/net8.0/TabTabGo.WebStream.MessageStorage.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <!-- WB-S1: legacy setup builder removed; use AddMessageStorage(o => o.PersistMessages = true) -->
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:TabTabGo.WebStream.MessageStorage.Builders.StoragePushEventBuilder</Target>
+    <Left>lib/net8.0/TabTabGo.WebStream.MessageStorage.dll</Left>
+    <Right>lib/net8.0/TabTabGo.WebStream.MessageStorage.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <!-- WB-S7: removed (no consumer); page through the repositories -->
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:TabTabGo.WebStream.MessageStorage.PageingListBuilder`1</Target>
+    <Left>lib/net8.0/TabTabGo.WebStream.MessageStorage.dll</Left>
+    <Right>lib/net8.0/TabTabGo.WebStream.MessageStorage.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <!-- WB-S7: removed with the pager it belonged to -->
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:TabTabGo.WebStream.MessageStorage.PagingException</Target>
+    <Left>lib/net8.0/TabTabGo.WebStream.MessageStorage.dll</Left>
+    <Right>lib/net8.0/TabTabGo.WebStream.MessageStorage.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <!-- WB-S7: removed (no consumer); the repositories filter and order -->
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:TabTabGo.WebStream.MessageStorage.QueryExtensions</Target>
+    <Left>lib/net8.0/TabTabGo.WebStream.MessageStorage.dll</Left>
+    <Right>lib/net8.0/TabTabGo.WebStream.MessageStorage.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <!-- WB-S3: persist-after-success dropped; persistence is an origin step that runs before delivery (WS-43) -->
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:TabTabGo.WebStream.MessageStorage.Services.PushToStorageOnSuccess</Target>
+    <Left>lib/net8.0/TabTabGo.WebStream.MessageStorage.dll</Left>
+    <Right>lib/net8.0/TabTabGo.WebStream.MessageStorage.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <!-- WB-S2 / WB-S3: replaced by the internal MessagePersister origin step (WS-50) -->
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:TabTabGo.WebStream.MessageStorage.Services.PushToStorageService</Target>
+    <Left>lib/net8.0/TabTabGo.WebStream.MessageStorage.dll</Left>
+    <Right>lib/net8.0/TabTabGo.WebStream.MessageStorage.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <!-- WB-S2: pipeline internals are internal; resolve IConnectionManager -->
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:TabTabGo.WebStream.MessageStorage.Services.StorageConnectionManager</Target>
+    <Left>lib/net8.0/TabTabGo.WebStream.MessageStorage.dll</Left>
+    <Right>lib/net8.0/TabTabGo.WebStream.MessageStorage.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <!-- WB-S2: pipeline internals are internal; resolve IUserConnections -->
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:TabTabGo.WebStream.MessageStorage.Services.StorageUserConnections</Target>
+    <Left>lib/net8.0/TabTabGo.WebStream.MessageStorage.dll</Left>
+    <Right>lib/net8.0/TabTabGo.WebStream.MessageStorage.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+</Suppressions>

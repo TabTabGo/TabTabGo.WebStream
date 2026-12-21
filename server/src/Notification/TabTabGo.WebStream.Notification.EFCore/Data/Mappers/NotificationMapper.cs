@@ -1,15 +1,24 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using System.Text.Json;
 using TabTabGo.Core.Entities;
 using TabTabGo.Core.Extensions;
 using TabTabGo.Data.EF.Extensions;
+using TabTabGo.WebStream.EFCore.Shared;
 using TabTabGo.WebStream.Notification.Entities;
 
 namespace TabTabGo.WebStream.Notification.EFCore.Mappers
 {
+    /// <summary>
+    /// Maps <see cref="NotificationMessage"/> to its table.
+    /// </summary>
     public static class NotificationDataMapper
     {
+        /// <summary>
+        /// Maps the entity to its table.
+        /// </summary>
         public static void DataMapperBuilder(this EntityTypeBuilder<NotificationMessage> builder)
         {
             builder.ToTable("notifications");
@@ -19,10 +28,9 @@ namespace TabTabGo.WebStream.Notification.EFCore.Mappers
             builder.Property(s => s.UpdatedBy).IsRequired(false);
             builder.HasQueryFilter(x => x.IsEnabled);
             builder.EntityBuilder<NotificationMessage>();
+            builder.UseExtraPropertiesComparer();
 
-            builder.Property(x => x.Message).HasConversion(
-            v => JsonSerializer.Serialize(v, new JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull }),
-            v => JsonSerializer.Deserialize<dynamic>(v, new JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull }));
+            builder.Property(x => x.Message).HasConversion((ValueConverter)JsonObjectValueConverter.Converter, (ValueComparer)JsonObjectValueConverter.Comparer);
         }
     }
 

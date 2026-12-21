@@ -1,71 +1,70 @@
-﻿using TabTabGo.Core.Data;
+﻿using TabTabGo.WebStream.MessageStorage.Entites;
 using TabTabGo.WebStream.Model;
 using TabTabGo.WebStream.Services.Contract;
 
 namespace TabTabGo.WebStream.MessageStorage.Services
 {
-    public class StorageUserConnections : IUserConnections
+    /// <summary>
+    /// The stored connections as an <see cref="IUserConnections"/> source. Lookups run one after the other (a scoped
+    /// context runs one operation at a time); connection ids are resolved with one batch query.
+    /// </summary>
+    internal sealed class StorageUserConnections(IUserConnectionRepository userConnectionRepository) : IUserConnections
     {
-        private readonly IUnitOfWork _unitOfWork;
-        private readonly IUserConnectionRepository _userConnectionRepository;
-
-        public StorageUserConnections(IUnitOfWork unitOfWork, IUserConnectionRepository userConnectionRepository)
-        {
-            _unitOfWork = unitOfWork;
-            _userConnectionRepository = userConnectionRepository;
-        }
-
         public List<string> GetUserConnectionIds(UserIdData userId)
         {
-            return _userConnectionRepository.GetByUserId(userId).Select(userConnection => userConnection.ConnectionId).ToList();
+            return userConnectionRepository.GetByUserId(userId).Select(userConnection => userConnection.ConnectionId).ToList();
         }
 
         public async Task<List<string>> GetUserConnectionIdsAsync(UserIdData userId, CancellationToken cancellationToken = default)
         {
-            return (await _userConnectionRepository.GetByUserIdAsync(userId, cancellationToken)).Select(userConnection => userConnection.ConnectionId).ToList();
+            return (await userConnectionRepository.GetByUserIdAsync(userId, cancellationToken)).Select(userConnection => userConnection.ConnectionId).ToList();
         }
 
-        public UserIdData GetUserIdByConnectionId(string connectionId)
+        public UserIdData? GetUserIdByConnectionId(string connectionId)
         {
-            var result = _userConnectionRepository.GetByConnectionId(connectionId);
-            if (result == null) return null;
-            return UserIdData.From(result.UserId, result.TenantId);
+            var result = userConnectionRepository.GetByConnectionId(connectionId);
+            return result == null ? null : UserIdData.From(result.UserId, result.TenantId);
         }
 
-        public async Task<UserIdData> GetUserIdByConnectionIdAsync(string connectionId, CancellationToken cancellationToken = default)
+        public async Task<UserIdData?> GetUserIdByConnectionIdAsync(string connectionId, CancellationToken cancellationToken = default)
         {
-            var result = (await _userConnectionRepository.GetByConnectionIdAsync(connectionId, cancellationToken));
-            if (result == null) return null;
-            return UserIdData.From(result.UserId, result.TenantId);
-
+            var result = await userConnectionRepository.GetByConnectionIdAsync(connectionId, cancellationToken);
+            return result == null ? null : UserIdData.From(result.UserId, result.TenantId);
         }
 
         public List<string> GetUsersConnections(IEnumerable<UserIdData> userIds)
         {
             return userIds
-                .SelectMany(userId => _userConnectionRepository.GetByUserId(userId))
+                .SelectMany(userId => userConnectionRepository.GetByUserId(userId))
                 .Select(userConnection => userConnection.ConnectionId)
                 .ToList();
         }
 
         public async Task<List<string>> GetUsersConnectionsAsync(IEnumerable<UserIdData> userIds, CancellationToken cancellationToken = default)
         {
-            var connectionIds = await Task.WhenAll(userIds.Select(userId => _userConnectionRepository.GetByUserIdAsync(userId, cancellationToken)));
-            return connectionIds.SelectMany(ids => ids).Select(c => c.ConnectionId).ToList();
+            var connectionIds = new List<string>();
+            foreach (var userId in userIds)
+            {
+                var rows = await userConnectionRepository.GetByUserIdAsync(userId, cancellationToken);
+                connectionIds.AddRange(rows.Select(c => c.ConnectionId));
+            }
+
+            return connectionIds;
         }
 
         public List<UserIdData> GetUsersIdsByConnectionIds(IEnumerable<string> connectionIds)
         {
             return connectionIds
-               .Select(connectionId => _userConnectionRepository.GetByConnectionId(connectionId))
+               .Select(connectionId => userConnectionRepository.GetByConnectionId(connectionId))
+               .OfType<UserConnection>()
                .Select(userConnection => UserIdData.From(userConnection.UserId, userConnection.TenantId))
                .ToList();
         }
 
         public async Task<List<UserIdData>> GetUsersIdsByConnectionIdsAsync(IEnumerable<string> connectionIds, CancellationToken cancellationToken = default)
         {
-            var userConnections = await Task.WhenAll(connectionIds.Select(connectionId => _userConnectionRepository.GetByConnectionIdAsync(connectionId, cancellationToken)));
-            return userConnections.Select(uc => UserIdData.From(uc.UserId, uc.TenantId)).ToList();
+            var rows = await userConnectionRepository.GetByConnectionIdsAsync(connectionIds.Distinct(StringComparer.Ordinal).ToList(), cancellationToken);
+            return rows.Select(uc => UserIdData.From(uc.UserId, uc.TenantId)).Distinct().ToList();
         }
     }
 }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- https://learn.microsoft.com/en-us/dotnet/fundamentals/package-validation/diagnostic-ids -->
+<Suppressions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <!-- WB-S1 / WB-S4: UseEfCore removed; use AddNotifications().UseEntityFrameworkCore<TContext>() (WS-100) -->
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:TabTabGo.WebStream.Notification.EFCore.EfCoreStorageBuilder</Target>
+    <Left>lib/net8.0/TabTabGo.WebStream.Notification.EFCore.dll</Left>
+    <Right>lib/net8.0/TabTabGo.WebStream.Notification.EFCore.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+</Suppressions>
