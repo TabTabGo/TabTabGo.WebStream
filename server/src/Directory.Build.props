@@ -1,0 +1,35 @@
+<Project>
+
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <PropertyGroup>
+    <Authors>TabTabGo</Authors>
+    <Company>TabTabGo</Company>
+    <Copyright>Copyright (c) TabTabGo</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/TabTabGo/TabTabGo.WebStream</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/TabTabGo/TabTabGo.WebStream</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageIcon>logo@32.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <IsPackable>true</IsPackable>
+
+    <!-- XML docs on every public member; a missing one fails the build (CS1591 under -warnaserror). -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+
+    <!-- Public API is checked against the published 0.1.4 packages; every suppression maps to a spec 6.4 row.
+         TabTabGo.WebStream.AMQP has no previous stable, so it opts out in its own project file. -->
+    <EnablePackageValidation>true</EnablePackageValidation>
+    <PackageValidationBaselineVersion>0.1.4</PackageValidationBaselineVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)../../assets/logo@32.png" Pack="true" PackagePath="" Visible="false" />
+    <None Include="README.md" Pack="true" PackagePath="" Condition="Exists('README.md')" />
+  </ItemGroup>
+
+</Project>

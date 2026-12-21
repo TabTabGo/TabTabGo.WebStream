@@ -1,9 +1,8 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using TabTabGo.Core.Data;
 using TabTabGo.WebStream.Model;
 using TabTabGo.WebStream.Notification.DTOs;
 using TabTabGo.WebStream.Notification.Entities;
@@ -18,65 +17,65 @@ namespace TabTabGo.WebStream.NotificationStorage.Services
     /// </summary>
     public class SendNotificationService(
         IPushEvent pushEvent,
-        IUserConnections userConnections,
-        IUnitOfWork unitOfWork,
+        INotificationUnitOfWork unitOfWork,
         INotificationRepository notifications,
-        INotificationUserRepository users)
+        INotificationUserRepository users,
+        TimeProvider timeProvider)
         : ISendNotification
     {
+        /// <inheritdoc/>
         public async Task SendNotification(IEnumerable<UserIdData> userIds, object data,
             CancellationToken cancellationToken = default)
         {
-            var currentDateTime = DateTime.UtcNow;
-            var notification = new NotificationMessage()
+            var recipients = userIds?.Distinct().ToList() ?? [];
+            if (recipients.Count == 0)
+            {
+                return;
+            }
+
+            await Send(recipients, data, cancellationToken);
+        }
+
+        /// <inheritdoc/>
+        public Task SendNotification(UserIdData userId, object data, CancellationToken cancellationToken = default) =>
+            userId is null ? Task.CompletedTask : Send([userId], data, cancellationToken);
+
+        // persist first (one save), then push: a client never receives an id that was not saved (WS-64)
+        private async Task Send(List<UserIdData> recipients, object data, CancellationToken cancellationToken)
+        {
+            var currentDateTime = timeProvider.GetUtcNow().UtcDateTime;
+            var notification = new NotificationMessage
             {
                 Id = Guid.NewGuid(),
                 Message = data,
+                EventName = nameof(SendNotification),
             };
-            var message = new WebStreamMessage(nameof(SendNotification), NotificationMessageDto.Map(notification, currentDateTime));
-            notification.EventName = nameof(SendNotification);
-            await pushEvent.PushToUserAsync(userIds, message, cancellationToken);
 
             await notifications.InsertAsync(notification, cancellationToken);
-
-            foreach (var user in userIds.Distinct().ToList().Select(userId => new NotificationUser()
-                     {
-                         NotifiedDateTime = currentDateTime,
-                         NotificationMessageId = notification.Id,
-                         UserId = userId.UserId,
-                         TenantId= userId.TenantId,
-            }))
+            foreach (var recipient in recipients)
             {
-                await users.InsertAsync(user, cancellationToken);
+                await users.InsertAsync(
+                    new NotificationUser
+                    {
+                        NotifiedDateTime = currentDateTime,
+                        NotificationMessageId = notification.Id,
+                        UserId = recipient.UserId,
+                        TenantId = recipient.TenantId,
+                    },
+                    cancellationToken);
             }
 
             await unitOfWork.SaveChangesAsync(cancellationToken);
-        }
 
-        public async Task SendNotification(UserIdData userId, object data, CancellationToken cancellationToken = default)
-        {
-            if (userId == null) return;
-            var currentDateTime = DateTime.UtcNow;
-            var notification = new NotificationMessage()
-            {
-                Id = Guid.NewGuid(),
-                Message = data,
-            };
             var message = new WebStreamMessage(nameof(SendNotification), NotificationMessageDto.Map(notification, currentDateTime));
-            notification.EventName = nameof(SendNotification);
-            await pushEvent.PushToUserAsync(userId, message, cancellationToken);
-            await notifications.InsertAsync(notification, cancellationToken);
-            
-
-            var user = new NotificationUser()
+            if (recipients.Count == 1)
             {
-                NotifiedDateTime = currentDateTime,
-                NotificationMessageId = notification.Id,
-                UserId = userId.UserId,
-                TenantId = userId.TenantId,
-            };
-            await users.InsertAsync(user, cancellationToken);
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+                await pushEvent.PushToUserAsync(recipients[0], message, cancellationToken);
+            }
+            else
+            {
+                await pushEvent.PushToUserAsync(recipients, message, cancellationToken);
+            }
         }
     }
 }

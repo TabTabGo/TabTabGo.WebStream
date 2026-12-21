@@ -9,9 +9,9 @@ using TabTabGo.WebStream.Services.Contract;
 
 namespace TabTabGo.WebStream.Services.ConnectionManagerServices
 {
-    public class ConnectionManager : IConnectionManager
+    internal class ConnectionManager : IConnectionManager
     {
-        private readonly List<IConnectionManager> _connectionManagers = null;
+        private readonly List<IConnectionManager> _connectionManagers;
         public ConnectionManager(IEnumerable<IConnectionManager> connectionManagers)
         {
             _connectionManagers = connectionManagers.ToList();
@@ -28,7 +28,7 @@ namespace TabTabGo.WebStream.Services.ConnectionManagerServices
         {
             foreach (var cm in _connectionManagers)
             {
-                await cm.RegisterConnectionAsync(connectionId, userId,parameters, cancellationToken);
+                await cm.RegisterConnectionAsync(connectionId, userId, parameters, cancellationToken);
             }
         }
 
@@ -36,7 +36,7 @@ namespace TabTabGo.WebStream.Services.ConnectionManagerServices
         {
             foreach (var cm in _connectionManagers)
             {
-                cm.ReRegisterConnection(connectionId, userId);
+                cm.ReRegisterConnection(connectionId, userId, parameters);
             }
         }
 
@@ -44,7 +44,7 @@ namespace TabTabGo.WebStream.Services.ConnectionManagerServices
         {
             foreach (var cm in _connectionManagers)
             {
-                await cm.ReRegisterConnectionAsync(connectionId, userId, cancellationToken: cancellationToken);
+                await cm.ReRegisterConnectionAsync(connectionId, userId, parameters, cancellationToken);
             }
         }
 
@@ -52,7 +52,7 @@ namespace TabTabGo.WebStream.Services.ConnectionManagerServices
         {
             foreach (var cm in _connectionManagers)
             {
-                cm.UnRegisterConnection(connectionId, userId);
+                cm.UnRegisterConnection(connectionId, userId, parameters);
             }
         }
 
@@ -60,7 +60,7 @@ namespace TabTabGo.WebStream.Services.ConnectionManagerServices
         {
             foreach (var cm in _connectionManagers)
             {
-                await cm.UnRegisterConnectionAsync(connectionId, userId,cancellationToken: cancellationToken);
+                await cm.UnRegisterConnectionAsync(connectionId, userId, parameters, cancellationToken);
             }
         }
     }

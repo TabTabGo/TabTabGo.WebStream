@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Shared test helpers; not a test project and never packed. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>TabTabGo.WebStream.TestKit</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The shared framework supplies DI, configuration, options and logging implementations. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <PackageReference Include="TabTabGo.Data.EF" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TabTabGo.WebStream\TabTabGo.WebStream.csproj" />
+    <ProjectReference Include="..\..\src\MessageStorage\TabTabGo.WebStream.MessageStorage.EFCore\TabTabGo.WebStream.MessageStorage.EFCore.csproj" />
+    <ProjectReference Include="..\..\src\Notification\TabTabGo.WebStream.Notification.EFCore\TabTabGo.WebStream.Notification.EFCore.csproj" />
+  </ItemGroup>
+
+</Project>

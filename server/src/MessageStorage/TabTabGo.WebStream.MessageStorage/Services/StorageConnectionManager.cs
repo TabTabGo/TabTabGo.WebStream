@@ -1,83 +1,85 @@
-﻿using TabTabGo.Core.Data;
 using TabTabGo.WebStream.MessageStorage.Entites;
 using TabTabGo.WebStream.Model;
 using TabTabGo.WebStream.Services.Contract;
 
 namespace TabTabGo.WebStream.MessageStorage.Services
 {
-    public class StorageConnectionManager : IConnectionManager
+    /// <summary>
+    /// Stores the connections of the users: a row on register, a fresh <c>UpdatedDate</c> and the reconnect time on
+    /// re-register (so a live connection is never older than a purge cut-off), a delete on unregister.
+    /// </summary>
+    internal sealed class StorageConnectionManager(
+        IMessageStorageUnitOfWork unitOfWork,
+        IUserConnectionRepository userConnectionRepository,
+        TimeProvider timeProvider) : IConnectionManager
     {
-        private readonly IUnitOfWork _unitOfWork;
-        private readonly IUserConnectionRepository _userConnectionRepository;
-
-        public StorageConnectionManager(IUnitOfWork unitOfWork, IUserConnectionRepository userConnectionRepository)
-        {
-            _unitOfWork = unitOfWork;
-            _userConnectionRepository = userConnectionRepository;
-        }
-
         public void RegisterConnection(string connectionId, UserIdData userId, IDictionary<string, object>? parameters = null)
         {
-            _userConnectionRepository.Insert(new UserConnection
-            {
-                ConnectionId = connectionId,
-                UserId = userId.UserId,
-                ExtraProperties = parameters, 
-                UpdatedBy = userId.UserId,
-                CreatedBy= userId.UserId,
-                TenantId = userId.TenantId,
-                UpdatedDate = DateTime.Now
-            });
-            _unitOfWork.SaveChanges();
+            userConnectionRepository.Insert(NewRow(connectionId, userId, parameters));
+            unitOfWork.SaveChanges();
         }
 
         public async Task RegisterConnectionAsync(string connectionId, UserIdData userId, IDictionary<string, object>? parameters = null, CancellationToken cancellationToken = default)
         {
-            await _userConnectionRepository.InsertAsync(new UserConnection
-            {
-                ConnectionId = connectionId,
-                UserId = userId.UserId,
-                TenantId= userId.TenantId,
-                ExtraProperties = parameters,
-                UpdatedBy= userId.UserId,
-                UpdatedDate= DateTime.Now,
-                CreatedBy= userId.UserId    ,
-            }, cancellationToken);
-            await _unitOfWork.SaveChangesAsync();
-
+            await userConnectionRepository.InsertAsync(NewRow(connectionId, userId, parameters), cancellationToken);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
         }
+
         public void UnRegisterConnection(string connectionId, UserIdData userId, IDictionary<string, object>? parameters = null)
         {
-            _userConnectionRepository.Delete(filter: userConn => userConn.ConnectionId == connectionId && userConn.UserId == userId.UserId && userConn.TenantId==userId.TenantId);
-            _unitOfWork.SaveChanges();
+            userConnectionRepository.Delete(filter: Row(connectionId, userId));
+            unitOfWork.SaveChanges();
         }
 
         public async Task UnRegisterConnectionAsync(string connectionId, UserIdData userId, IDictionary<string, object>? parameters = null, CancellationToken cancellationToken = default)
         {
-            _userConnectionRepository.Delete(filter: userConn => userConn.ConnectionId == connectionId && userConn.UserId == userId.UserId && userConn.TenantId==userId.TenantId);
-            await _unitOfWork.SaveChangesAsync();
+            await userConnectionRepository.DeleteByConnectionIdAsync(connectionId, userId, cancellationToken);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
         }
+
         public void ReRegisterConnection(string connectionId, UserIdData userId, IDictionary<string, object>? parameters = null)
         {
-            var userConnection = _userConnectionRepository.FirstOrDefault(filter: userConn => userConn.ConnectionId == connectionId && userConn.UserId == userId.UserId && userConn.TenantId==userId.TenantId);
+            var userConnection = userConnectionRepository.FirstOrDefault(filter: Row(connectionId, userId));
             if (userConnection != null)
             {
-                userConnection.ReConnectedDate = DateTime.Now;
-                _userConnectionRepository.Update(userConnection);
-                _unitOfWork.SaveChanges();
+                Stamp(userConnection, userId);
+                userConnectionRepository.Update(userConnection);
+                unitOfWork.SaveChanges();
             }
         }
 
         public async Task ReRegisterConnectionAsync(string connectionId, UserIdData userId, IDictionary<string, object>? parameters = null, CancellationToken cancellationToken = default)
         {
-            var userConnection = await _userConnectionRepository.FirstOrDefaultAsync(filter: userConn => userConn.ConnectionId == connectionId && userConn.UserId == userId.UserId && userConn.TenantId == userId.TenantId, cancellationToken: cancellationToken);
+            var userConnection = await userConnectionRepository.FirstOrDefaultAsync(filter: Row(connectionId, userId), cancellationToken: cancellationToken);
             if (userConnection != null)
             {
-                userConnection.ReConnectedDate = DateTime.Now;
-                await _userConnectionRepository.UpdateAsync(userConnection, cancellationToken);
-                await _unitOfWork.SaveChangesAsync();
+                Stamp(userConnection, userId);
+                await userConnectionRepository.UpdateAsync(userConnection, cancellationToken);
+                await unitOfWork.SaveChangesAsync(cancellationToken);
             }
         }
 
+        private void Stamp(UserConnection userConnection, UserIdData userId)
+        {
+            var now = timeProvider.GetUtcNow();
+            userConnection.ReConnectedDate = now;
+            userConnection.UpdatedDate = now;
+            userConnection.UpdatedBy = userId.UserId;
+        }
+
+        private UserConnection NewRow(string connectionId, UserIdData userId, IDictionary<string, object>? parameters) =>
+            new()
+            {
+                ConnectionId = connectionId,
+                UserId = userId.UserId,
+                TenantId = userId.TenantId,
+                ExtraProperties = parameters ?? new Dictionary<string, object>(), // the column is NOT NULL
+                UpdatedBy = userId.UserId,
+                CreatedBy = userId.UserId,
+                UpdatedDate = timeProvider.GetUtcNow(),
+            };
+
+        private static System.Linq.Expressions.Expression<Func<UserConnection, bool>> Row(string connectionId, UserIdData userId) =>
+            userConn => userConn.ConnectionId == connectionId && userConn.UserId == userId.UserId && userConn.TenantId == userId.TenantId;
     }
 }
