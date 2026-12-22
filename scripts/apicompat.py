@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Assembly-mode API compatibility check of the v10 assemblies against the 8.0.0 libraries (the v8 line).
 
-v10 may only ADD API relative to v8 (additive-only rule); every break must be a deliberate row in EXACT below. Package
+The comparison is strict (STRICT = True): 10.0.0 changes no public API at all relative to 8.0.0, and only the assembly version
+(CP0003, spec 6.4 WB1) differs; every other difference must be a deliberate row in EXACT below. Package
 validation compares the package, not the assembly, so this script takes the baseline package's lib assembly and runs
 Microsoft.DotNet.ApiCompat.Tool (pinned in .config/dotnet-tools.json) against the freshly built net10.0 assembly.
 
-    python3 scripts/apicompat.py                            # CI: download 8.0.0 from nuget.org (SHA-256 pinned below, recorded once 8.0.0 is on nuget.org)
+    python3 scripts/apicompat.py                            # CI: download 8.0.0 from nuget.org (SHA-256 pinned below)
     python3 scripts/apicompat.py --baseline-dir DIR         # local: use DIR/<package>.8.0.0.nupkg built from the v8.0.0 tag
     python3 scripts/apicompat.py --update [--baseline-dir]  # regenerate compat/*.suppressions.xml; every entry must match an
                                                             # EXACT row or the script fails and lists what is unmapped
@@ -54,7 +55,7 @@ RIGHT_TFM = "net10.0"
 EXACT = {}
 
 # SHA-256 of the published 8.0.0 packages as served by nuget.org (repository-signed, so they differ from the release workflow's pack
-# output), so a tampered download or cache cannot change the baseline. Recorded 2026-12-22 per spec 8.5 R-24: the lib/net8.0/*.dll
+# output), so a tampered download or cache cannot change the baseline. Recorded 2026-12-22 per spec 12.1 A15 (the Storage R-24 procedure): the lib/net8.0/*.dll
 # inside each equals the one in release run 51068211184's `packages` artifact. A missing entry means "download mode refuses".
 BASELINE_SHA256 = {
     "TabTabGo.WebStream": "8fe4cb1ba598d895b7b0365dd618aa911ef5ece84d1319e26eec9f808af95133",
