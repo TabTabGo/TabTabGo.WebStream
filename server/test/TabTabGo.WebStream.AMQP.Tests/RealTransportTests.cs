@@ -134,8 +134,8 @@ public sealed class RealTransportTests
     [Fact]
     public async Task Transport_ConnectionLost_ReconnectsOnTheNextSend()
     {
-        var port = InProcessBroker.FreePort();
-        var first = new InProcessBroker(port: port);
+        var first = new InProcessBroker();
+        var port = first.Port;
         await using var transport = Transport(Settings(port));
         await transport.SendAsync(Message("one"), CancellationToken.None);
         first.Dispose();
