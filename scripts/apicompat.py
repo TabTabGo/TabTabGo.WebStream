@@ -64,7 +64,7 @@ BASELINE_SHA256 = {
     "TabTabGo.WebStream.MessageStorage.EFCore": "c4047276ae94a742c046b30aeae32760d7f74f0eeff5f5c770ffeb107422086b",
     "TabTabGo.WebStream.Notification": "8fe7bc8bea9d3af9cf59ddb4cb161c641c60bcdd97d53319fb97b23d552ae798",
     "TabTabGo.WebStream.Notification.EFCore": "684db2dfa502194746776fd4de71338b311dd2f61d8f557c80ca54cf3015e056",
-    "TabTabGo.WebStream.Notification.API": "1e4a3ce5fc6a31aaf8aa0403a2176118ed6cd84234215a615e298e3426183e60",
+    "TabTabGo.WebStream.Notification.API": "1e4a3ce5fc6a31aaf8aa0403a2176118ed6cd84234215a615e298e3426183e60",  # gitleaks:allow
     "TabTabGo.WebStream.AMQP": "cd20db7606f3b4608328a5c3a4d9627e999a5d975206caa90e498e3827ffa93a",
 }
 
