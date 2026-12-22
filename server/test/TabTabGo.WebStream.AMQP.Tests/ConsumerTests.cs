@@ -390,6 +390,8 @@ public sealed class ConsumerTests : IAsyncDisposable
         await using var b = new Instance(_broker, "node-b");
         await a.StartAsync();
         await b.StartAsync();
+        // .NET 10 runs ExecuteAsync on a background thread, so the receivers open after StartAsync returns; a publish before that reaches nobody
+        await Eventually(() => a.Transport.Receiver is not null && b.Transport.Receiver is not null);
 
         using (var scope = a.Provider.CreateScope())
         {

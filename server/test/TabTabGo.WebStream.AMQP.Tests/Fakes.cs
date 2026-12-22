@@ -12,6 +12,15 @@ internal sealed class FakeBroker
 
     public List<FakeReceiver> Receivers { get; } = [];
 
+    /// <summary>Registers a receiver under the same lock <see cref="Publish"/> iterates under; a publish reaches only receivers present when it runs.</summary>
+    public void Attach(FakeReceiver receiver)
+    {
+        lock (_gate)
+        {
+            Receivers.Add(receiver);
+        }
+    }
+
     public void Publish(OutgoingMessage message)
     {
         lock (_gate)
@@ -65,10 +74,7 @@ internal sealed class FakeTransport(FakeBroker broker) : IAmqpTransport
         }
 
         Receiver = new FakeReceiver();
-        lock (broker)
-        {
-            broker.Receivers.Add(Receiver);
-        }
+        broker.Attach(Receiver);
 
         return Task.FromResult<IAmqpReceiver>(Receiver);
     }
