@@ -28,6 +28,10 @@ Reference only what the host uses. Only `TabTabGo.WebStream.SignalR` depends on 
 | 10.0 | net10.0 | Core 10 | LTS, same API as 8.0 |
 | 11.0 | net11.0 | Core 11 | STS, same API as 10.0 |
 
+**Upgrading from 8.0 to 10.0.** 10.0.0 changes nullable annotations only: `string?` for `CreatedBy` / `UpdatedBy` on the five entities and
+`IDictionary<string, object?>` for `ExtraProperties` on the entities and on `NotificationMessageDto`. It is not a binary break and there is no
+schema change; a nullable-enabled consumer may see CS8619 or CS8600 where it assigned or read these members.
+
 A tag `vMAJOR.MINOR.PATCH` releases from a branch `releases/vMAJOR.MINOR.x/*`. The major equals the target framework major.
 
 ## Getting started
@@ -213,12 +217,12 @@ Connect, disconnect and rejection of any transport are logged once at Informatio
 
 ```
 dotnet build server/TabTabGo.WebStream.sln -c Release -warnaserror
-dotnet test server/TabTabGo.WebStream.sln -c Release
-python3 scripts/coverage-gate.py coverage      # after: dotnet test --collect:"XPlat Code Coverage" --results-directory coverage
+dotnet test --solution server/TabTabGo.WebStream.sln -c Release --coverlet --coverlet-output-format cobertura --results-directory coverage
+python3 scripts/coverage-gate.py coverage
 ```
 
 `ci.yml` builds and tests on Linux and Windows, enforces the coverage gate (line 85, branch 75), scans for vulnerable and deprecated
-packages and for secrets, and packs without publishing; on a release branch it also fails when a package is behind its latest stable version without a documented `PinReason` (`scripts/release_verify.py outdated`); package validation against 0.1.4 runs inside the pack. `release.yml` runs only
+packages and for secrets, and packs without publishing; on a release branch it also fails when a package is behind its latest stable version without a documented `PinReason` (`scripts/release_verify.py outdated`); `scripts/apicompat.py` checks every assembly against the published 8.0.0 libraries. `release.yml` runs only
 for a stable tag: it checks the tag, builds, tests and packs the tagged commit, and publishes to nuget.org with trusted publishing
 after a reviewer approves the `nuget-stable` environment. There is no API key.
 

@@ -8,7 +8,8 @@ namespace TabTabGo.WebStream.EFCore.Shared;
 /// <summary>
 /// The value comparer of the <c>ExtraProperties</c> dictionary of every WebStream entity. Core's converter stores the dictionary
 /// as JSON but gives EF no way to compare it, so without this an in-place change (<c>entity.ExtraProperties["k"] = v</c>) is not
-/// seen as a change and is not saved. No column or snapshot changes: only change tracking.
+/// seen as a change and is not saved. Core 8.0.1 has no comparer; Core 10 adds one, which this replaces so every line tracks changes
+/// the same way. No column or snapshot changes: only change tracking.
 /// </summary>
 internal static class ExtraPropertiesComparer
 {
