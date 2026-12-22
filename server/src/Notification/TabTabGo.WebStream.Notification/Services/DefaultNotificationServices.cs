@@ -1,9 +1,10 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Options;
 using TabTabGo.Core.Models;
 using TabTabGo.WebStream.Model;
 using TabTabGo.WebStream.Notification.Entities;
@@ -13,82 +14,138 @@ using TabTabGo.WebStream.Notification.Repository;
 
 namespace TabTabGo.WebStream.Notification.Services
 {
-    public class DefaultNotificationServices(INotificationUserRepository notificationUserRepository)
+    /// <summary>
+    /// The notification inbox of one user: search with filters, paging and a fixed list of sort keys, mark one or all as read.
+    /// A page never exceeds <see cref="NotificationOptions.MaxPageSize"/>; an unknown sort key is an
+    /// <see cref="ArgumentException"/>.
+    /// </summary>
+    public class DefaultNotificationServices(
+        INotificationUserRepository notificationUserRepository,
+        IOptions<NotificationOptions> options,
+        TimeProvider timeProvider)
         : INotificationServices<UserIdData>
     {
-        List<Expression<Func<NotificationUser, bool>>> GetNotificationUserCriteria(UserNotificationFilter filters)
+        // the client names a key, the server maps it to a property: nothing else can be sorted on
+        private static readonly Dictionary<string, string> SortKeys = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["NotifiedDateTime"] = nameof(NotificationUser.NotifiedDateTime),
+            ["ReadDateTime"] = nameof(NotificationUser.ReadDateTime),
+            ["Status"] = nameof(NotificationUser.Status),
+            ["EventName"] = $"{nameof(NotificationUser.NotificationMessage)}.{nameof(NotificationMessage.EventName)}",
+            // the DTO's createdDate is the notified time (WS-70), so it sorts on that
+            ["CreatedDate"] = nameof(NotificationUser.NotifiedDateTime),
+        };
+
+        private static List<Expression<Func<NotificationUser, bool>>> GetNotificationUserCriteria(UserNotificationFilter? filters)
         {
             var criteria = new List<Expression<Func<NotificationUser, bool>>>();
-            if (filters != null)
+            if (filters is null)
             {
-                if (!string.IsNullOrEmpty(filters.Q))
-                {
-                    filters.Q = filters.Q.ToLower();
-                    criteria.Add(s => s.NotificationMessage.EventName.ToLower().Contains(filters.Q));
-                }
+                return criteria;
+            }
 
-                if (!string.IsNullOrEmpty(filters.EventsNames))
-                {
-                    var list = filters.EventsNames.ToLower().Split('|').ToList();
-                    criteria.Add(s => list.Contains(s.NotificationMessage.EventName));
-                }
+            if (!string.IsNullOrEmpty(filters.Q))
+            {
+                var q = filters.Q.ToLowerInvariant();
+                criteria.Add(s => s.NotificationMessage.EventName.ToLower().Contains(q));
+            }
 
-                if (!string.IsNullOrEmpty(filters.Status))
-                {
-                    var list = filters.Status.ToLower().Split('|')
-                        .Where(s => Enum.TryParse<NotificationUserStatus>(s, true, out var _)).Select(s =>
-                            (NotificationUserStatus)Enum.Parse(typeof(NotificationUserStatus), s, true)).ToList();
-                    criteria.Add(s => list.Contains(s.Status));
-                }
+            if (!string.IsNullOrEmpty(filters.EventsNames))
+            {
+                var names = filters.EventsNames.ToLowerInvariant().Split('|').ToList();
+                criteria.Add(s => names.Contains(s.NotificationMessage.EventName.ToLower()));
+            }
 
-                if (filters.NotifiedDateTimeRangeStart.HasValue)
-                {
-                    criteria.Add(s => s.NotifiedDateTime >= filters.NotifiedDateTimeRangeStart.Value);
-                }
+            if (!string.IsNullOrEmpty(filters.Status))
+            {
+                var statuses = filters.Status.Split('|')
+                    .Select(name => Enum.TryParse<NotificationUserStatus>(name, true, out var status) ? (NotificationUserStatus?)status : null)
+                    .OfType<NotificationUserStatus>()
+                    .ToList();
+                criteria.Add(s => statuses.Contains(s.Status));
+            }
 
-                if (filters.NotifiedDateTimeRangeEnd.HasValue)
-                {
-                    criteria.Add(s => s.NotifiedDateTime <= filters.NotifiedDateTimeRangeEnd.Value);
-                }
+            if (filters.NotifiedDateTimeRangeStart.HasValue)
+            {
+                var start = filters.NotifiedDateTimeRangeStart.Value;
+                criteria.Add(s => s.NotifiedDateTime >= start);
+            }
 
-                if (filters.ReadDateRangeStart.HasValue)
-                {
-                    criteria.Add(s => s.ReadDateTime >= filters.ReadDateRangeStart.Value);
-                }
+            if (filters.NotifiedDateTimeRangeEnd.HasValue)
+            {
+                var end = filters.NotifiedDateTimeRangeEnd.Value;
+                criteria.Add(s => s.NotifiedDateTime <= end);
+            }
 
-                if (filters.ReadDateRangeEnd.HasValue)
-                {
-                    criteria.Add(s => s.ReadDateTime <= filters.ReadDateRangeEnd.Value);
-                }
+            if (filters.ReadDateRangeStart.HasValue)
+            {
+                var start = filters.ReadDateRangeStart.Value;
+                criteria.Add(s => s.ReadDateTime >= start);
+            }
+
+            if (filters.ReadDateRangeEnd.HasValue)
+            {
+                var end = filters.ReadDateRangeEnd.Value;
+                criteria.Add(s => s.ReadDateTime <= end);
             }
 
             return criteria;
         }
-     
-        public  Task<PageList<NotificationUser>> GetUserNotifications(UserIdData userId,
+
+        /// <inheritdoc/>
+        public async Task<PageList<NotificationUser>> GetUserNotifications(UserIdData userId,
             UserNotificationFilter filters, TabTabGo.Core.ViewModels.PagingOptionRequest pagingParameters,
             CancellationToken cancellationToken = default)
         {
-            var criteria = GetNotificationUserCriteria(filters);
-            criteria.Add(s => s.UserId.Equals(userId.UserId) &&s.TenantId.Equals(userId.TenantId));
+            var settings = options.Value;
+            string sortKey;
+            bool isDesc;
+            if (string.IsNullOrWhiteSpace(pagingParameters.OrderBy))
+            {
+                // newest first unless the client asks for an order
+                sortKey = SortKeys["NotifiedDateTime"];
+                isDesc = true;
+            }
+            else
+            {
+                sortKey = SortKeys.TryGetValue(pagingParameters.OrderBy.Trim(), out var mapped)
+                    ? mapped
+                    : throw new NotificationRequestException(
+                        $"orderBy must be one of {string.Join(", ", SortKeys.Keys)}.");
+                isDesc = string.Equals(pagingParameters.OrderDirection, "desc", StringComparison.OrdinalIgnoreCase);
+            }
 
-            return notificationUserRepository.GetPageListAsync(criteria,
-                pagingParameters.OrderBy,
-                pagingParameters.OrderDirection != null && pagingParameters.OrderDirection.ToLower().Equals("desc"),
-                pagingParameters.PageSize, pagingParameters.Page, cancellationToken);
+            var pageSize = pagingParameters.PageSize < 1 ? settings.DefaultPageSize : Math.Min(pagingParameters.PageSize, settings.MaxPageSize);
+            var pageNumber = Math.Max(pagingParameters.Page, 1);
+
+            var criteria = GetNotificationUserCriteria(filters);
+            criteria.Add(s => s.UserId == userId.UserId && s.TenantId == userId.TenantId);
+
+            try
+            {
+                return await notificationUserRepository.GetPageListAsync(criteria, sortKey, isDesc, pageSize, pageNumber, cancellationToken);
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                // the pager refuses an offset that does not fit: the caller asked for a page that does not exist
+                throw new NotificationRequestException("The requested page does not exist.");
+            }
         }
-     
-        public Task ReadAllNotifications(UserIdData userId,
-            CancellationToken cancellationToken = default)
+
+        /// <inheritdoc/>
+        public Task ReadAllNotifications(UserIdData userId, CancellationToken cancellationToken = default) =>
+            notificationUserRepository.UpdateAllUnreadNotificationsAsync(
+                userId, NotificationUserStatus.Read, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
+
+        /// <inheritdoc/>
+        public Task ReadNotification(NotificationUser notificationUser, CancellationToken cancellationToken = default)
         {
-           return notificationUserRepository.UpdateAllUnreadNotificationsAsync(userId, NotificationUserStatus.Read,
-                DateTime.UtcNow);
-        }
-        
-        public Task ReadNotification(NotificationUser notificationUser,
-            CancellationToken cancellationToken = default)
-        {
-            notificationUser.ReadDateTime = DateTime.UtcNow;
+            if (notificationUser.Status == NotificationUserStatus.Read)
+            {
+                return Task.CompletedTask; // the first read time is kept
+            }
+
+            notificationUser.ReadDateTime = timeProvider.GetUtcNow().UtcDateTime;
             notificationUser.Status = NotificationUserStatus.Read;
             return notificationUserRepository.UpdateAsync(notificationUser, cancellationToken);
         }

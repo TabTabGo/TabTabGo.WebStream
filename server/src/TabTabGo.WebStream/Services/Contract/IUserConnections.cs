@@ -5,6 +5,9 @@ using TabTabGo.WebStream.Model;
 
 namespace TabTabGo.WebStream.Services.Contract
 {
+    /// <summary>
+    /// Finds the open connections of users.
+    /// </summary>
     public interface IUserConnections
     {
 
@@ -20,7 +23,7 @@ namespace TabTabGo.WebStream.Services.Contract
         /// </summary>
         /// <param name="connectionId"></param>
         /// <returns>User Id of this connection</returns>
-        UserIdData GetUserIdByConnectionId(string connectionId);
+        UserIdData? GetUserIdByConnectionId(string connectionId);
         
         /// <summary>
         /// 
@@ -37,7 +40,7 @@ namespace TabTabGo.WebStream.Services.Contract
         /// <param name="connectionId"></param>
         /// <param name="cancellationToken"></param>
         /// <returns>User id of this connection</returns>
-        Task<UserIdData> GetUserIdByConnectionIdAsync(string connectionId, CancellationToken cancellationToken = default);
+        Task<UserIdData?> GetUserIdByConnectionIdAsync(string connectionId, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// 
@@ -54,7 +57,13 @@ namespace TabTabGo.WebStream.Services.Contract
         /// <returns>List Users Ids </returns>
         Task<List<UserIdData>> GetUsersIdsByConnectionIdsAsync(IEnumerable<string> connectionIds, CancellationToken cancellationToken = default);
         
+        /// <summary>
+        /// Gets the connection ids of the users.
+        /// </summary>
         List<string> GetUsersConnections(IEnumerable<UserIdData> userIds);
+        /// <summary>
+        /// Gets the connection ids of the users.
+        /// </summary>
         Task<List<string>> GetUsersConnectionsAsync(IEnumerable<UserIdData> userIds, CancellationToken cancellationToken = default);
 
     }
