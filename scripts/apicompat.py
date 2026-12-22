@@ -60,10 +60,20 @@ EXACT = {}
 BASELINE_SHA256 = {}
 
 
+# Strict mode: the line may not change the public API at all relative to its baseline (spec 6.4: 10.0.0 vs 8.0.0 is strict, no API
+# change). A later line or a transport minor that adds API sets this to False for its own comparison (additive only).
+STRICT = True
+
+# Rules disabled on purpose, each with its reason.
+#   CP1002  reference not found: the baseline's dependency assemblies are not on the search path (tooling noise).
+#   CP0003  assembly version: 10.0.0.0 against 8.0.0.0 is the version bump itself (spec 6.4 WB1: the line number follows the TFM).
+DISABLED_RULES = "CP1002;CP0003"
+
+
 def tool(*args):
-    # CP1002 (reference not found) is tooling noise: the Core 6 / EF 6 dependency assemblies are not on the left side.
-    return subprocess.run(["dotnet", "tool", "run", "apicompat", "--", "--noWarn", "CP1002", *args], cwd=REPO, text=True,
-                          capture_output=True)
+    strict = ["--strict-mode"] if STRICT else []
+    return subprocess.run(["dotnet", "tool", "run", "apicompat", "--", "--noWarn", DISABLED_RULES, *strict, *args], cwd=REPO,
+                          text=True, capture_output=True)
 
 
 def sha256(path: pathlib.Path) -> str:
@@ -147,8 +157,13 @@ def paths(package: str, folder: str, tfm: str, baseline_dir: pathlib.Path | None
     return asm, left_dir, right_dir
 
 
+def citations(text: str) -> int:
+    """The number of suppressions that cite a spec 6.4 row (WB* for 10.0.0 onwards, WV* for the 8.0.0 rows)."""
+    return len(re.findall(r"<!--\s*(?:WB|WV)[\w-]*:", text))
+
+
 def annotate(raw: str, package: str):
-    """Add a '<!-- SBn: reason -->' comment before every suppression; returns (xml, unmapped targets)."""
+    """Add a '<!-- WBn: reason -->' comment before every suppression; returns (xml, unmapped targets)."""
     unmapped = []
 
     def rule_for(target: str):
@@ -192,7 +207,7 @@ def main() -> int:
                 raw_path.unlink()
                 if unmapped:
                     failed = True
-                    print(f"{asm}: UNMAPPED breaks (add a RULES row citing the spec 6.4 id, or fix the API):")
+                    print(f"{asm}: UNMAPPED breaks (add an EXACT row citing the spec 6.4 id, or fix the API):")
                     for target in unmapped:
                         print("   ", target)
                 suppressions.write_text(xml)
@@ -214,7 +229,7 @@ def main() -> int:
         elif suppressions.exists():
             text = suppressions.read_text()
             blocks = text.count("<Suppression>")
-            cited = len(re.findall(r"<!--\s*SB[\w-]*:", text))
+            cited = len(citations(text))
             if blocks != cited:
                 print(f"{asm}: {blocks - cited} suppression(s) do not cite a spec 6.4 row")
                 failed = True

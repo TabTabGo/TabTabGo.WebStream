@@ -3,6 +3,8 @@
 Run: python3 -m unittest scripts/test_apicompat_download.py
 """
 import io
+import shutil
+import subprocess
 import pathlib
 import socket
 import sys
@@ -105,6 +107,45 @@ class DownloadTests(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(8, len(ids))
         self.assertTrue(all(i.startswith("TabTabGo.WebStream") for i in ids))
+
+
+class StrictModeTests(unittest.TestCase):
+    def test_a_suppression_citing_a_webstream_row_is_counted_as_cited(self):
+        xml = "<!-- WB1: net10.0 only -->\n<Suppression></Suppression>\n<!-- WV8-2: x -->\n<Suppression></Suppression>"
+
+        self.assertEqual(2, apicompat.citations(xml))
+        self.assertEqual(0, apicompat.citations("<!-- SB1: old -->\n<Suppression></Suppression>"))
+
+    def test_the_tool_runs_in_strict_mode_and_only_the_assembly_version_rule_is_disabled(self):
+        self.assertTrue(apicompat.STRICT)
+        self.assertEqual("CP1002;CP0003", apicompat.DISABLED_RULES)
+
+    @unittest.skipUnless(shutil.which("dotnet"), "dotnet is not installed")
+    def test_an_extra_public_member_fails_in_strict_mode_and_an_identical_assembly_passes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+
+            def build(name, members):
+                project = root / name
+                project.mkdir()
+                (project / f"{name}.csproj").write_text(
+                    "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net10.0</TargetFramework>"
+                    "<AssemblyName>Lib</AssemblyName></PropertyGroup></Project>")
+                (project / "Lib.cs").write_text("public class C { " + members + " }")
+                subprocess.run(["dotnet", "build", str(project), "-c", "Release", "-o", str(project / "out"), "-nologo", "-v", "q"],
+                               check=True, capture_output=True)
+                return project / "out"
+
+            left = build("left", "public int A() => 1;")
+            same = build("same", "public int A() => 1;")
+            more = build("more", "public int A() => 1; public int B() => 2;")
+
+            def compare(right):
+                return apicompat.tool("--left-assembly", str(left / "Lib.dll"), "--right-assembly", str(right / "Lib.dll"))
+
+            self.assertEqual(0, compare(same).returncode)
+            result = compare(more)
+            self.assertIn("CP0002", result.stdout + result.stderr)
 
 
 if __name__ == "__main__":
