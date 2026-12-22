@@ -54,10 +54,18 @@ RIGHT_TFM = "net10.0"
 EXACT = {}
 
 # SHA-256 of the published 8.0.0 packages as served by nuget.org (repository-signed, so they differ from the release workflow's pack
-# output), so a tampered download or cache cannot change the baseline. A missing entry means "download mode refuses to run".
-# TODO(owner step B4 prerequisite): record these after 8.0.0 is on nuget.org (it was not visible there on 2026-12-22); until then use
-# --baseline-dir with packages packed from the v8.0.0 tag.
-BASELINE_SHA256 = {}
+# output), so a tampered download or cache cannot change the baseline. Recorded 2026-12-22 per spec 8.5 R-24: the lib/net8.0/*.dll
+# inside each equals the one in release run 51068211184's `packages` artifact. A missing entry means "download mode refuses".
+BASELINE_SHA256 = {
+    "TabTabGo.WebStream": "8fe4cb1ba598d895b7b0365dd618aa911ef5ece84d1319e26eec9f808af95133",
+    "TabTabGo.WebStream.SignalR": "c7852561c0586f3c4f25509ec9578a5123bac5f5a1bae34160ae8d2b3c69aec5",
+    "TabTabGo.WebStream.MessageStorage": "73ee32899b9da00ac252db33f47d168d1ea679c1ad7ca5c1b02eda407c58fba9",
+    "TabTabGo.WebStream.MessageStorage.EFCore": "c4047276ae94a742c046b30aeae32760d7f74f0eeff5f5c770ffeb107422086b",
+    "TabTabGo.WebStream.Notification": "8fe7bc8bea9d3af9cf59ddb4cb161c641c60bcdd97d53319fb97b23d552ae798",
+    "TabTabGo.WebStream.Notification.EFCore": "684db2dfa502194746776fd4de71338b311dd2f61d8f557c80ca54cf3015e056",
+    "TabTabGo.WebStream.Notification.API": "1e4a3ce5fc6a31aaf8aa0403a2176118ed6cd84234215a615e298e3426183e60",
+    "TabTabGo.WebStream.AMQP": "cd20db7606f3b4608328a5c3a4d9627e999a5d975206caa90e498e3827ffa93a",
+}
 
 
 # Strict mode: the line may not change the public API at all relative to its baseline (spec 6.4: 10.0.0 vs 8.0.0 is strict, no API
