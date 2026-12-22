@@ -217,6 +217,7 @@ Connect, disconnect and rejection of any transport are logged once at Informatio
 
 ```
 dotnet build server/TabTabGo.WebStream.sln -c Release -warnaserror
+rm -rf coverage                                # the gate counts reports: a second run into the same folder finds 18
 dotnet test --solution server/TabTabGo.WebStream.sln -c Release --coverlet --coverlet-output-format cobertura --results-directory coverage
 python3 scripts/coverage-gate.py coverage
 ```
