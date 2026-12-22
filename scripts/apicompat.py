@@ -229,7 +229,7 @@ def main() -> int:
         elif suppressions.exists():
             text = suppressions.read_text()
             blocks = text.count("<Suppression>")
-            cited = len(citations(text))
+            cited = citations(text)
             if blocks != cited:
                 print(f"{asm}: {blocks - cited} suppression(s) do not cite a spec 6.4 row")
                 failed = True

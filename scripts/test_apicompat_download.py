@@ -116,6 +116,27 @@ class StrictModeTests(unittest.TestCase):
         self.assertEqual(2, apicompat.citations(xml))
         self.assertEqual(0, apicompat.citations("<!-- SB1: old -->\n<Suppression></Suppression>"))
 
+    def run_main_with_a_suppression_file(self, xml):
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as folder:
+            compat = pathlib.Path(folder)
+            (compat / "Lib.suppressions.xml").write_text(xml)
+            clean = subprocess.CompletedProcess([], 0, stdout="", stderr="")
+            with mock.patch.object(apicompat, "COMPAT", compat), \
+                    mock.patch.object(apicompat, "PACKAGES", [("Lib", "Lib", "net8.0")]), \
+                    mock.patch.object(apicompat, "paths", lambda *a, **k: ("Lib", compat, compat)), \
+                    mock.patch.object(apicompat, "tool", lambda *a: clean), \
+                    mock.patch.object(sys, "argv", ["apicompat.py"]), \
+                    mock.patch("sys.stdout", new_callable=io.StringIO):
+                return apicompat.main()
+
+    def test_main_accepts_a_suppression_file_whose_every_entry_cites_a_row(self):
+        self.assertEqual(0, self.run_main_with_a_suppression_file("<!-- WB1: net10.0 -->\n<Suppression></Suppression>"))
+
+    def test_main_fails_a_suppression_file_with_an_uncited_entry(self):
+        self.assertEqual(1, self.run_main_with_a_suppression_file("<Suppression></Suppression>"))
+
     def test_the_tool_runs_in_strict_mode_and_only_the_assembly_version_rule_is_disabled(self):
         self.assertTrue(apicompat.STRICT)
         self.assertEqual("CP1002;CP0003", apicompat.DISABLED_RULES)
