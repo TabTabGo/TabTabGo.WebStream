@@ -46,12 +46,15 @@ jobs:
       - name: Build (warnings are errors)
         run: dotnet build server/TabTabGo.WebStream.sln -c Release -warnaserror --no-restore
 
-      - name: Script unit tests (package validation vs 0.1.4 runs inside pack, there is no ApiCompat step on v8)
+      - name: Assembly API compatibility (scripts/apicompat.py) against the published 8.0.0 libraries; v10 is additive-only
         if: matrix.os == 'ubuntu-latest'
-        run: python3 -m unittest scripts/test_release_verify.py scripts/test_coverage_gate.py
+        run: |
+          dotnet tool restore
+          python3 -m unittest scripts/test_apicompat_download.py scripts/test_release_verify.py scripts/test_coverage_gate.py
+          python3 scripts/apicompat.py
 
       - name: Test with coverage
-        run: dotnet test server/TabTabGo.WebStream.sln -c Release --no-build --collect:"XPlat Code Coverage" --results-directory coverage
+        run: dotnet test --solution server/TabTabGo.WebStream.sln -c Release --no-build --coverlet --coverlet-output-format cobertura --results-directory coverage
 
       - name: Coverage gate (line 85 / branch 75)
         if: matrix.os == 'ubuntu-latest'
@@ -82,7 +85,7 @@ jobs:
         if: matrix.os == 'ubuntu-latest' && (startsWith(github.ref, 'refs/heads/releases/') || startsWith(github.base_ref, 'releases/'))
         run: python3 scripts/release_verify.py outdated
 
-      - name: Pack (dry run; package validation and NU5104 run, nothing is pushed)
+      - name: Pack (dry run; NU5104 runs, nothing is pushed)
         run: dotnet pack server/TabTabGo.WebStream.sln -c Release --no-build -o out
 
       - name: Verify the package set (ids, README, icon, and that only the SignalR package depends on SignalR)

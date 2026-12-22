@@ -158,7 +158,7 @@ reaches any connection from any instance, so **never combine it with `AddAmqpRed
 
 The hub speaks the SignalR JSON hub protocol v1 (MessagePack is not offered). Tested clients, over WebSockets and long polling:
 
-- `Microsoft.AspNetCore.SignalR.Client` 8.0.34 (.NET; `TabTabGo.WebStream.IntegrationTests` runs the sample against it);
+- `Microsoft.AspNetCore.SignalR.Client` 10.0.16 (.NET; `TabTabGo.WebStream.IntegrationTests` runs the sample against it);
 - `@microsoft/signalr` 8.0.29, 9.0.19, 10.0.11 and 11.0.0 (browser, Chromium; QA run against the sample).
 
 Other clients that speak protocol v1 are expected to work; a version is listed here only once it has been run.
