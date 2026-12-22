@@ -73,10 +73,12 @@ internal sealed class FakeTransport(FakeBroker broker) : IAmqpTransport
             return Task.FromException<IAmqpReceiver>(new InvalidOperationException("broker down"));
         }
 
-        Receiver = new FakeReceiver();
-        broker.Attach(Receiver);
+        // attached first, published as Receiver last: a test that waits for Receiver then knows the broker already fans out to it
+        var receiver = new FakeReceiver();
+        broker.Attach(receiver);
+        Receiver = receiver;
 
-        return Task.FromResult<IAmqpReceiver>(Receiver);
+        return Task.FromResult<IAmqpReceiver>(receiver);
     }
 
     public ValueTask DisposeAsync()
