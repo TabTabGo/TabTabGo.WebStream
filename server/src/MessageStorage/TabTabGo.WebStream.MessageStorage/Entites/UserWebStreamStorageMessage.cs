@@ -37,7 +37,7 @@ namespace TabTabGo.WebStream.MessageStorage.Entites
         /// <summary>
         /// Who created the record.
         /// </summary>
-        public string CreatedBy { get; set; } = null!; // justified: IEntity (Core 8.0.1) is non-null, the column is nullable (v10: string?)
+        public string? CreatedBy { get; set; }
         /// <summary>
         /// When the record was created.
         /// </summary>
@@ -49,11 +49,11 @@ namespace TabTabGo.WebStream.MessageStorage.Entites
         /// <summary>
         /// Free-form extra data stored with the record as JSON.
         /// </summary>
-        public IDictionary<string, object> ExtraProperties { get; set; } = new Dictionary<string, object>();
+        public IDictionary<string, object?> ExtraProperties { get; set; } = new Dictionary<string, object?>();
         /// <summary>
         /// Who last changed the record.
         /// </summary>
-        public string UpdatedBy { get; set; } = null!; // justified: see CreatedBy
+        public string? UpdatedBy { get; set; }
         /// <summary>
         /// When the record was last changed.
         /// </summary>

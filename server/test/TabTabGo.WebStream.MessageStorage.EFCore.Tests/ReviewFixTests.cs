@@ -252,7 +252,7 @@ public class ReviewFixTests
         var owner = Assert.Single(rows);
         Assert.Equal(id, owner.ConnectionId);
         Assert.Equal("bob", owner.UserId);
-        Assert.Equal("h", owner.ExtraProperties["Host"].ToString());
+        Assert.Equal("h", owner.ExtraProperties["Host"]?.ToString());
     }
 
     [Fact]

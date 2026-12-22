@@ -108,7 +108,7 @@ public class NotificationMessageDto
     /// Free-form extra data stored with the record as JSON.
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    public IDictionary<string, object>? ExtraProperties { get; set; }
+    public IDictionary<string, object?>? ExtraProperties { get; set; }
     
     /// <summary>
     /// Who last changed the record.

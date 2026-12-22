@@ -119,10 +119,10 @@ public class ModelTests
         var messageId = Guid.NewGuid();
         using (var writer = database.CreateContext())
         {
-            writer.Add(new WebStreamStorageMessage { Id = messageId, EventName = "a", Message = "m", ExtraProperties = new Dictionary<string, object> { ["k"] = "v" } });
-            writer.Add(new UserWebStreamStorageMessage { MessageId = messageId, UserId = "u", TenantId = "t", ExtraProperties = new Dictionary<string, object> { ["k"] = "v" } });
+            writer.Add(new WebStreamStorageMessage { Id = messageId, EventName = "a", Message = "m", ExtraProperties = new Dictionary<string, object?> { ["k"] = "v" } });
+            writer.Add(new UserWebStreamStorageMessage { MessageId = messageId, UserId = "u", TenantId = "t", ExtraProperties = new Dictionary<string, object?> { ["k"] = "v" } });
             var connection = StorageHost.Connection("c1", TabTabGo.WebStream.Model.UserIdData.From("u", "t"), DateTimeOffset.UtcNow);
-            connection.ExtraProperties = new Dictionary<string, object> { ["Host"] = "h" };
+            connection.ExtraProperties = new Dictionary<string, object?> { ["Host"] = "h" };
             writer.Add(connection);
             writer.SaveChanges();
         }
@@ -159,7 +159,7 @@ public class ModelTests
         {
             writer.Add(new TabTabGo.WebStream.MessageStorage.Entites.UserConnection
             {
-                Id = id, UserId = "u", TenantId = "t", ConnectionId = "c", ExtraProperties = new Dictionary<string, object> { ["a"] = "1" },
+                Id = id, UserId = "u", TenantId = "t", ConnectionId = "c", ExtraProperties = new Dictionary<string, object?> { ["a"] = "1" },
             });
             writer.SaveChanges();
         }
@@ -172,6 +172,6 @@ public class ModelTests
         }
 
         using var reader = database.CreateContext();
-        Assert.Equal("2", reader.Set<TabTabGo.WebStream.MessageStorage.Entites.UserConnection>().Single(c => c.Id == id).ExtraProperties["a"].ToString());
+        Assert.Equal("2", reader.Set<TabTabGo.WebStream.MessageStorage.Entites.UserConnection>().Single(c => c.Id == id).ExtraProperties["a"]?.ToString());
     }
 }

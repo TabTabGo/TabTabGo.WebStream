@@ -73,7 +73,7 @@ namespace TabTabGo.WebStream.MessageStorage.Services
                 ConnectionId = connectionId,
                 UserId = userId.UserId,
                 TenantId = userId.TenantId,
-                ExtraProperties = parameters ?? new Dictionary<string, object>(), // the column is NOT NULL
+                ExtraProperties = (IDictionary<string, object?>?)parameters ?? new Dictionary<string, object?>(), // the column is NOT NULL; the cast only re-annotates
                 UpdatedBy = userId.UserId,
                 CreatedBy = userId.UserId,
                 UpdatedDate = timeProvider.GetUtcNow(),
