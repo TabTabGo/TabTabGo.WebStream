@@ -388,7 +388,19 @@ class ReleaseContentTests(unittest.TestCase):
         self.assertIn("--props server/Directory.Build.props", text)
         self.assertIn("server/TabTabGo.WebStream.sln", text)
         self.assertNotIn("TabTabGo.Storage", text)
-        self.assertNotIn("apicompat.py", text)
+
+    def test_release_and_ci_run_the_assembly_api_compatibility_check_against_8_0_0(self):
+        for name in ("release.yml", "ci.yml"):
+            text = (REPO / ".github" / "workflows" / name).read_text()
+            self.assertIn("python3 scripts/apicompat.py", text)
+            self.assertIn("dotnet tool restore", text)
+
+    def test_ci_runs_apicompat_after_the_tests_the_scans_and_the_package_checks(self):
+        text = (REPO / ".github" / "workflows" / "ci.yml").read_text()
+        build_test_pack = text[:text.index("  secret-scan:")]
+        apicompat = build_test_pack.index("python3 scripts/apicompat.py")
+        for earlier in ("dotnet test --solution", "scripts/coverage-gate.py", "--kind vulnerable", "release_verify.py packages"):
+            self.assertLess(build_test_pack.index(earlier), apicompat, earlier)
 
     def test_the_coverage_gate_is_enforced_in_ci(self):
         text = (REPO / ".github" / "workflows" / "ci.yml").read_text()

@@ -13,6 +13,9 @@
     <!-- xunit.v3 test projects are executables. -->
     <OutputType>Exe</OutputType>
     <NoWarn>$(NoWarn);CS1591;CS0618;CS0672;xUnit1051</NoWarn>
+    <!-- coverlet.MTP names a report coverage.cobertura.<timestamp>.xml; two hosts finishing in the same millisecond overwrote each other,
+         so every project writes its own prefix and scripts/coverage-gate.py counts the reports. -->
+    <TestingPlatformCommandLineArguments>$(TestingPlatformCommandLineArguments) --coverlet-file-prefix $(MSBuildProjectName)</TestingPlatformCommandLineArguments>
   </PropertyGroup>
 
   <ItemGroup Condition="$(MSBuildProjectName.EndsWith('Tests'))">

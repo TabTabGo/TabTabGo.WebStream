@@ -43,6 +43,17 @@ public sealed class SampleEndToEndTests(SampleFactory factory) : IClassFixture<S
         return connection;
     }
 
+    [Fact]
+    public async Task Sample_ServesOpenApiDocument()
+    {
+        var client = factory.CreateClient();
+
+        var response = await client.GetAsync("openapi/v1.json");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("api/v1/notifications", await response.Content.ReadAsStringAsync());
+    }
+
     [Theory]
     [InlineData(HttpTransportType.WebSockets)]
     [InlineData(HttpTransportType.LongPolling)]

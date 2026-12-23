@@ -12,7 +12,6 @@ using TabTabGo.WebStream.Notification.Repository;
 
 namespace TabTabGo.WebStream.Notification.EFCore.Repositories
 {
-#pragma warning disable CS8613, CS8766 // justified: TabTabGo.Core 8.0.1 GenericReadRepository annotates the FirstOrDefault* results as nullable while IGenericReadRepository does not (Core annotation mismatch; fixed on the Core 10 line)
     class EfNotificationUserRepository(DbContext context) : TabTabGo.Data.EF.Repositories.GenericRepository<NotificationUser, Guid>(context), INotificationUserRepository
     { 
         public Task<PageList<NotificationUser>> GetPageListAsync(List<Expression<Func<NotificationUser, bool>>> criteria, string? orderBy, bool isDesc, int pageSize, int pageNumber, CancellationToken cancellationToken = default)
@@ -78,5 +77,4 @@ namespace TabTabGo.WebStream.Notification.EFCore.Repositories
             return _dbContext.Set<NotificationUser>().Include(s => s.NotificationMessage).Where(s => s.Id.Equals(userNotificationId) && s.UserId.Equals(userId.UserId) && s.TenantId == userId.TenantId).FirstOrDefault();
         }
     }
-#pragma warning restore CS8613, CS8766
 }

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Fail when merged Cobertura coverage of src/ assemblies is below the thresholds (spec FR-9).
 
-Usage: coverage-gate.py <results-dir> [--line 85] [--branch 75]
-Reads every coverage.cobertura*.xml (VSTest: coverage.cobertura.xml; coverlet.MTP: coverage.cobertura.<stamp>.xml) under the directory; test and TestKit assemblies are ignored. Lines and branches
+Usage: coverage-gate.py <results-dir> [--line 85] [--branch 75] [--expected-reports N]
+Reads every *coverage.cobertura*.xml under the directory (coverlet.MTP: <prefix>.coverage.cobertura.<stamp>.xml; server/test/Directory.Build.props
+gives every test project its own prefix, because two hosts finishing in the same millisecond used to overwrite each other's report); test and TestKit assemblies are ignored. Lines and branches
 are merged per (file, line) across reports so the same source covered by several test projects counts once.
 """
 import argparse
@@ -15,13 +16,23 @@ parser = argparse.ArgumentParser()
 parser.add_argument("results")
 parser.add_argument("--line", type=float, default=85.0)
 parser.add_argument("--branch", type=float, default=75.0)
+parser.add_argument("--expected-reports", type=int,
+                    help="how many reports must be found; default: one per test project (server/test/*/*Tests.csproj)")
 args = parser.parse_args()
+
+reports = sorted(pathlib.Path(args.results).rglob("*coverage.cobertura*.xml"))
+expected = args.expected_reports
+if expected is None:
+    expected = len(list((pathlib.Path(__file__).resolve().parent.parent / "server" / "test").glob("*/*Tests.csproj")))
+# Fail closed: a report that was overwritten or never written must not make the figures look better or worse than they are.
+if len(reports) != expected:
+    sys.exit(f"coverage-gate: found {len(reports)} coverage report(s), expected {expected} (one per test project)")
 
 SOURCE_ROOT = re.compile(r"/src/(TabTabGo\.WebStream|MessageStorage/|Notification/)")
 
 lines = {}      # (file, number) -> hits
 branches = {}   # (file, number) -> (covered, total) maximum seen
-for report in pathlib.Path(args.results).rglob("coverage.cobertura*.xml"):
+for report in reports:
     for cls in ET.parse(report).getroot().iter("class"):
         filename = "/" + cls.get("filename", "").replace("\\", "/")
         # Only this repository's own sources (coverlet.MTP also reports third-party assemblies whose deterministic source paths

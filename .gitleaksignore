@@ -1,0 +1,4 @@
+# Historical false positive: commit fdf0b64 added the SHA-256 pin for the TabTabGo.WebStream.Notification.API 8.0.0 nupkg
+# (scripts/apicompat.py), which generic-api-key matches on the ".API" package id. The line carries an inline
+# "gitleaks:allow" since cb9407b; this entry covers the earlier commit, which history cannot drop without a force-push.
+fdf0b64f3df9f2ccc3e378099414c6f43e5b842a:scripts/apicompat.py:generic-api-key:66

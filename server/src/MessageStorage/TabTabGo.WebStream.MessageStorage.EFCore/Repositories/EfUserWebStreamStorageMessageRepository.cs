@@ -9,7 +9,6 @@ using TabTabGo.WebStream.Model;
 
 namespace TabTabGo.WebStream.MessageStorage.EFCore.Repositories
 {
-#pragma warning disable CS8613, CS8766 // justified: TabTabGo.Core 8.0.1 GenericReadRepository annotates the FirstOrDefault* results as nullable while IGenericReadRepository does not (Core annotation mismatch; fixed on the Core 10 line)
     class EfUserWebStreamStorageMessageRepository(DbContext context) : TabTabGo.Data.EF.Repositories.GenericRepository<UserWebStreamStorageMessage, Guid>(context), IUserStreamStorageMessageRepository
     { 
         public Task<PageList<UserWebStreamStorageMessage>> GetPageListAsync(List<Expression<Func<UserWebStreamStorageMessage, bool>>> criteria, string orderBy, bool isDesc, int pageSize, int pageNumber, CancellationToken cancellationToken = default)
@@ -54,5 +53,4 @@ namespace TabTabGo.WebStream.MessageStorage.EFCore.Repositories
             return _dbContext.Set<UserWebStreamStorageMessage>().Where(s => s.UserId.Equals(userId.UserId) && s.TenantId.Equals(userId.TenantId)).ToListAsync(cancellationToken);
         }
     }
-#pragma warning restore CS8613, CS8766
 }
