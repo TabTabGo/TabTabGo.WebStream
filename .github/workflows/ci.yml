@@ -46,7 +46,7 @@ jobs:
       - name: Build (warnings are errors)
         run: dotnet build server/TabTabGo.WebStream.sln -c Release -warnaserror --no-restore
 
-      - name: Script unit tests (package validation vs 0.1.4 runs inside pack, there is no ApiCompat step on v8)
+      - name: Script unit tests (package validation against the previous release, 8.0.0, runs inside pack, strict on a patch; there is no ApiCompat step on v8)
         if: matrix.os == 'ubuntu-latest'
         run: python3 -m unittest scripts/test_release_verify.py scripts/test_coverage_gate.py
 
