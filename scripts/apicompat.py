@@ -19,6 +19,10 @@ suppression is a break and fails the run. Known gap: ApiCompat does not report a
 distinct break the way source compilers see it; behaviour changes are not API changes at all; both are covered by the README and
 by tests.
 
+Known gap: the left (baseline) side's dependency closure is resolved from the RIGHT project's obj/project.assets.json. On a
+same-line baseline both sides are on the same major, so the difference is patch-level only (Core and EF patch versions); a base type
+or interface that a newer dependency patch dropped could still go unreported (CP0007 / CP0008).
+
 Reference assemblies: the Microsoft.NETCore.App / Microsoft.AspNetCore.App targeting packs of the baseline TFM and of the right TFM
 must be installed (CI: dotnet-version on actions/setup-dotnet; locally an SDK of that major); a missing pack, or any
 'Could not resolve reference' line, fails the run. There is no fallback to another major and CP1002 is never switched off.
