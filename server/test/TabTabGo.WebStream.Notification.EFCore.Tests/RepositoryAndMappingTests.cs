@@ -84,7 +84,7 @@ public class RepositoryAndMappingTests
         var id = Guid.NewGuid();
         using (var writer = database.CreateContext())
         {
-            writer.Add(new NotificationMessage { Id = id, EventName = "e", Message = "m", ExtraProperties = new Dictionary<string, object> { ["k"] = "v" } });
+            writer.Add(new NotificationMessage { Id = id, EventName = "e", Message = "m", ExtraProperties = new Dictionary<string, object?> { ["k"] = "v" } });
             writer.Add(new NotificationUser { NotificationMessageId = id, UserId = "u", TenantId = "t" });
             writer.SaveChanges();
         }
@@ -299,7 +299,7 @@ public class RepositoryAndMappingTests
         var id = Guid.NewGuid();
         using (var writer = database.CreateContext())
         {
-            writer.Add(new NotificationMessage { Id = id, EventName = "e", Message = "m", ExtraProperties = new Dictionary<string, object> { ["a"] = "1" } });
+            writer.Add(new NotificationMessage { Id = id, EventName = "e", Message = "m", ExtraProperties = new Dictionary<string, object?> { ["a"] = "1" } });
             writer.SaveChanges();
         }
 
@@ -313,7 +313,7 @@ public class RepositoryAndMappingTests
 
         using var reader = database.CreateContext();
         var stored = reader.Set<NotificationMessage>().Single(m => m.Id == id).ExtraProperties;
-        Assert.Equal("2", stored["a"].ToString());
-        Assert.Equal("3", stored["b"].ToString());
+        Assert.Equal("2", stored["a"]?.ToString());
+        Assert.Equal("3", stored["b"]?.ToString());
     }
 }

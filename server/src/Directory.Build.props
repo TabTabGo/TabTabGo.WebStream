@@ -21,10 +21,9 @@
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
 
-    <!-- Public API is checked against the published 0.1.4 packages; every suppression maps to a spec 6.4 row.
-         TabTabGo.WebStream.AMQP has no previous stable, so it opts out in its own project file. -->
-    <EnablePackageValidation>true</EnablePackageValidation>
-    <PackageValidationBaselineVersion>0.1.4</PackageValidationBaselineVersion>
+    <!-- SDK package validation is off on the v10 line: its 0.1.4 baseline only has net8.0 assets, so the SDK reports PKV006 for every
+         package. The public API is checked by scripts/apicompat.py against the published 8.0.0 libraries instead (spec FR-13). -->
+    <EnablePackageValidation>false</EnablePackageValidation>
   </PropertyGroup>
 
   <ItemGroup>

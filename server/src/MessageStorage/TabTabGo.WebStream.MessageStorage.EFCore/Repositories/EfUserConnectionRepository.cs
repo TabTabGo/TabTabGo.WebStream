@@ -11,7 +11,6 @@ using static Microsoft.EntityFrameworkCore.DbLoggerCategory.Database;
 
 namespace TabTabGo.WebStream.MessageStorage.EFCore.Repositories
 {
-#pragma warning disable CS8613, CS8766 // justified: TabTabGo.Core 8.0.1 GenericReadRepository annotates the FirstOrDefault* results as nullable while IGenericReadRepository does not (Core annotation mismatch; fixed on the Core 10 line)
     class EfUserConnectionRepository(DbContext context) : TabTabGo.Data.EF.Repositories.GenericRepository<UserConnection, Guid>(context), IUserConnectionRepository
     {
         public UserConnection? GetByConnectionId(string connectionId)
@@ -56,5 +55,4 @@ namespace TabTabGo.WebStream.MessageStorage.EFCore.Repositories
             return _dbContext.Set<UserConnection>().Where(s => s.UserId.Equals(userId.UserId) && s.TenantId.Equals(userId.TenantId)).ToListAsync(cancellationToken);
         }
     }
-#pragma warning restore CS8613, CS8766
 }

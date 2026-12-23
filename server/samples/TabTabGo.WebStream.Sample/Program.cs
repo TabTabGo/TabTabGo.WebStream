@@ -18,6 +18,7 @@ if (!builder.Environment.IsDevelopment())
 builder.Services.AddDbContext<SampleDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("Sample") ?? "Data Source=webstream-sample.db"));
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddOpenApi();
 builder.Services.AddAuthentication(SampleAuthenticationHandler.Scheme)
     .AddScheme<AuthenticationSchemeOptions, SampleAuthenticationHandler>(SampleAuthenticationHandler.Scheme, _ => { });
 builder.Services.AddAuthorization();
@@ -41,6 +42,7 @@ using (var scope = app.Services.CreateScope())
     scope.ServiceProvider.GetRequiredService<SampleDbContext>().Database.EnsureCreated();
 }
 
+app.MapOpenApi(); // the sample runs in Development only (guarded above)
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapWebStreamHub<Guid, Guid>("api/v1/web-stream-hub");

@@ -25,13 +25,15 @@ def report(classes):
 
 
 class CoverageGateTests(unittest.TestCase):
-    def gate(self, *reports):
+    def gate(self, *reports, name="coverage.cobertura.xml", expected=None):
         with tempfile.TemporaryDirectory() as results:
             for i, xml in enumerate(reports):
                 folder = pathlib.Path(results) / f"run{i}"
                 folder.mkdir()
-                (folder / "coverage.cobertura.xml").write_text(xml)
-            return subprocess.run([sys.executable, str(GATE), results], text=True, capture_output=True)
+                (folder / name.format(i=i)).write_text(xml)
+            count = len(reports) if expected is None else expected
+            return subprocess.run([sys.executable, str(GATE), results, "--expected-reports", str(count)], text=True,
+                                  capture_output=True)
 
     def test_CloneUnderSrcParent_MergesAbsoluteRelativeAndWindowsPaths(self):
         # BL-20: with .index() the absolute path keyed on a clone path that contains /server/src/, so the file counted twice
@@ -71,6 +73,32 @@ class CoverageGateTests(unittest.TestCase):
         self.assertNotEqual(0, result.returncode)
         self.assertIn("line coverage    50.00%", result.stdout)
         self.assertIn("below threshold", result.stderr)
+
+    ONE = report([("/home/dev/TabTabGo.WebStream/server/src/TabTabGo.WebStream/Model/WebStreamMessage.cs", [(1, 1, None)])])
+
+    def test_PrefixedReportNames_AreRead(self):
+        result = self.gate(self.ONE, self.ONE, name="TabTabGo.WebStream.Tests{i}.coverage.cobertura.221225101010123.xml")
+
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+
+    def test_FewerReportsThanExpected_FailsClosed(self):
+        result = self.gate(self.ONE, expected=2)
+
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("found 1 coverage report(s), expected 2", result.stderr)
+
+    def test_MoreReportsThanExpected_FailsClosed(self):
+        result = self.gate(self.ONE, self.ONE, expected=1)
+
+        self.assertNotEqual(0, result.returncode)
+
+    def test_DefaultExpectation_IsOneReportPerTestProject(self):
+        with tempfile.TemporaryDirectory() as results:
+            (pathlib.Path(results) / "coverage.cobertura.xml").write_text(self.ONE)
+            result = subprocess.run([sys.executable, str(GATE), results], text=True, capture_output=True)
+
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("expected 9", result.stderr)
 
 
 if __name__ == "__main__":

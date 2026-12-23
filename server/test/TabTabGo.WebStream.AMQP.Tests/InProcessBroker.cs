@@ -13,17 +13,36 @@ namespace TabTabGo.WebStream.AMQP.Tests;
 /// </summary>
 internal sealed class InProcessBroker : IDisposable
 {
+    private const int BindAttempts = 10;
+
     private readonly ContainerHost _host;
     private readonly object _gate = new();
     private readonly HashSet<object> _connections = [];
 
+    /// <param name="port">
+    /// 0 picks a free port; read <see cref="Port"/> afterwards. AMQPNetLite cannot listen on port 0 and report the bound port, and another
+    /// process can take a freshly probed port before the listener binds it (the test hosts run in parallel), so a taken port is retried
+    /// with a new one. A fixed port (a test that must restart the broker on the same address) is bound once and fails if it is taken.
+    /// </param>
     public InProcessBroker(string user = "svc", string password = "pw", int port = 0)
     {
-        Port = port == 0 ? FreePort() : port;
-        _host = new ContainerHost([new Uri($"amqp://localhost:{Port}")], null, $"{user}:{password}");
-        _host.RegisterMessageProcessor("/publish", new Sink(this));
-        _host.RegisterMessageSource("/consume", new Source(this));
-        _host.Open();
+        for (var attempt = 1; ; attempt++)
+        {
+            var host = new ContainerHost([new Uri($"amqp://localhost:{(port == 0 ? FreePort() : port)}")], null, $"{user}:{password}");
+            host.RegisterMessageProcessor("/publish", new Sink(this));
+            host.RegisterMessageSource("/consume", new Source(this));
+            try
+            {
+                host.Open();
+                _host = host;
+                Port = host.Listeners[0].Address.Port;
+                return;
+            }
+            catch (SocketException error) when (error.SocketErrorCode == SocketError.AddressAlreadyInUse && port == 0 && attempt < BindAttempts)
+            {
+                host.Close();
+            }
+        }
     }
 
     public int Port { get; }
