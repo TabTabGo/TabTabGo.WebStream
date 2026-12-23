@@ -50,7 +50,7 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         run: |
           dotnet tool restore
-          python3 -m unittest scripts/test_apicompat_download.py scripts/test_release_verify.py scripts/test_coverage_gate.py
+          python3 -m unittest scripts/test_apicompat_download.py scripts/test_apicompat_references.py scripts/test_release_verify.py scripts/test_coverage_gate.py
 
       - name: Test with coverage
         run: dotnet test --solution server/TabTabGo.WebStream.sln -c Release --no-build --coverlet --coverlet-output-format cobertura --results-directory coverage
@@ -93,9 +93,9 @@ jobs:
         env:
           EXPECTED_PACKAGES: 'TabTabGo.WebStream TabTabGo.WebStream.SignalR TabTabGo.WebStream.MessageStorage TabTabGo.WebStream.MessageStorage.EFCore TabTabGo.WebStream.Notification TabTabGo.WebStream.Notification.EFCore TabTabGo.WebStream.Notification.API TabTabGo.WebStream.AMQP'
 
-      # Last on purpose: until the 8.0.0 SHA-256 pins are recorded (or when nuget.org is unreachable) this step fails, and it must not hide
+      # Last on purpose: when nuget.org is unreachable this step fails, and it must not hide
       # the tests, the coverage gate, the scans and the package checks above.
-      - name: Assembly API compatibility (scripts/apicompat.py, strict) against the published 8.0.0 libraries
+      - name: Assembly API compatibility (scripts/apicompat.py, strict) against the published 10.0.0 libraries
         if: matrix.os == 'ubuntu-latest'
         run: python3 scripts/apicompat.py
 
