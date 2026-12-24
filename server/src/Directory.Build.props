@@ -22,7 +22,7 @@
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
 
     <!-- SDK package validation is off on the v10 line: its 0.1.4 baseline only has net8.0 assets, so the SDK reports PKV006 for every
-         package. The public API is checked by scripts/apicompat.py against the published 8.0.0 libraries instead (spec FR-13). -->
+         package. The public API is checked by scripts/apicompat.py against the previous release of this line instead. -->
     <EnablePackageValidation>false</EnablePackageValidation>
   </PropertyGroup>
 

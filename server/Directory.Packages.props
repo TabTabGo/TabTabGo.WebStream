@@ -7,7 +7,7 @@
 
   <PropertyGroup>
     <!-- Bounded range: this line never floats onto another Core major. Never committed with a -local value. -->
-    <TabTabGoCoreVersion Condition="'$(TabTabGoCoreVersion)' == ''">[10.0.0, 11.0.0)</TabTabGoCoreVersion>
+    <TabTabGoCoreVersion Condition="'$(TabTabGoCoreVersion)' == ''">[10.0.1, 11.0.0)</TabTabGoCoreVersion>
   </PropertyGroup>
 
   <ItemGroup Label="TabTabGo Core">

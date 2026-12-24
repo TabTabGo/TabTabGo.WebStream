@@ -170,7 +170,7 @@ jobs:
       - name: Build (warnings are errors)
         run: dotnet build server/TabTabGo.WebStream.sln -c Release -warnaserror --no-restore
 
-      - name: "Assembly API compatibility (scripts/apicompat.py) against the published 8.0.0 libraries (strict: v10 changes no API)"
+      - name: "Assembly API compatibility (scripts/apicompat.py) against the previous release of this line, 10.0.0 (strict: a patch changes no API)"
         run: |
           dotnet tool restore
           python3 scripts/apicompat.py
