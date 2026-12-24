@@ -24,13 +24,17 @@ Reference only what the host uses. Only `TabTabGo.WebStream.SignalR` depends on 
 
 | Line | Target | Core it needs | Status |
 |---|---|---|---|
-| 8.0 | net8.0 | `TabTabGo.Core` / `TabTabGo.Data.EF` `[8.0.1, 9.0.0)`, EF Core 8 | the bridge line, first release of the new setup |
-| 10.0 | net10.0 | Core 10 | LTS, same API as 8.0 |
+| 8.0 | net8.0 | `TabTabGo.Core` / `TabTabGo.Data.EF` `[8.1.0, 9.0.0)`, EF Core 8 | the bridge line, first release of the new setup |
+| 10.0 | net10.0 | `TabTabGo.Core` / `TabTabGo.Data.EF` `[10.0.1, 11.0.0)`, EF Core 10 | LTS, same API as 8.0 |
 | 11.0 | net11.0 | Core 11 | STS, same API as 10.0 |
 
 **Upgrading from 8.0 to 10.0.** 10.0.0 changes nullable annotations only: `string?` for `CreatedBy` / `UpdatedBy` on the five entities and
 `IDictionary<string, object?>` for `ExtraProperties` on the entities and on `NotificationMessageDto`. It is not a binary break and there is no
 schema change; a nullable-enabled consumer may see CS8619 or CS8600 where it assigned or read these members.
+
+**Upgrading from 10.0.0.** 10.0.1 requires `TabTabGo.Core` 10.0.1 or later (it was 10.0.0), which contains security fixes. WebStream's API and
+behaviour do not change. If you reference `TabTabGo.Core` or `TabTabGo.Data.EF` directly, raise them to 10.0.1 or later as well; otherwise restore
+stops with NU1605 (package downgrade). Read the TabTabGo.Core 10.0.1 release notes: https://github.com/TabTabGo/TabTabGo.Core/releases/tag/v10.0.1
 
 A tag `vMAJOR.MINOR.PATCH` releases from a branch `releases/vMAJOR.MINOR.x/*`. The major equals the target framework major.
 
@@ -223,7 +227,7 @@ python3 scripts/coverage-gate.py coverage
 ```
 
 `ci.yml` builds and tests on Linux and Windows, enforces the coverage gate (line 85, branch 75), scans for vulnerable and deprecated
-packages and for secrets, and packs without publishing; on a release branch it also fails when a package is behind its latest stable version without a documented `PinReason` (`scripts/release_verify.py outdated`); `scripts/apicompat.py` checks every assembly against the published 8.0.0 libraries. `release.yml` runs only
+packages and for secrets, and packs without publishing; on a release branch it also fails when a package is behind its latest stable version without a documented `PinReason` (`scripts/release_verify.py outdated`); `scripts/apicompat.py` checks every assembly against the previous release of its line (a patch may neither add nor remove public API). `release.yml` runs only
 for a stable tag: it checks the tag, builds, tests and packs the tagged commit, and publishes to nuget.org with trusted publishing
 after a reviewer approves the `nuget-stable` environment. There is no API key.
 

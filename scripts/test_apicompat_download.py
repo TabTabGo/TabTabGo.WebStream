@@ -1,4 +1,4 @@
-"""Tests for the baseline download in apicompat.py: per-attempt timeout, retries with backoff, clear error, SHA-256 pin.
+"""Tests for apicompat.py: the baseline download (timeout, retries, SHA-256 pin) and the derived strict mode.
 
 Run: python3 -m unittest scripts/test_apicompat_download.py
 """
@@ -111,12 +111,12 @@ class DownloadTests(unittest.TestCase):
 
 class StrictModeTests(unittest.TestCase):
     def test_a_suppression_citing_a_webstream_row_is_counted_as_cited(self):
-        xml = "<!-- WB1: net10.0 only -->\n<Suppression></Suppression>\n<!-- WV8-2: x -->\n<Suppression></Suppression>"
+        xml = "<!-- WB1: net10.0 only -->\n<Suppression></Suppression>\n<!-- WB2: x -->\n<Suppression></Suppression>"
 
         self.assertEqual(2, apicompat.citations(xml))
         self.assertEqual(0, apicompat.citations("<!-- SB1: old -->\n<Suppression></Suppression>"))
 
-    def run_main_with_a_suppression_file(self, xml):
+    def run_main_with_a_suppression_file(self, xml, strict=False):
         from unittest import mock
 
         with tempfile.TemporaryDirectory() as folder:
@@ -127,6 +127,9 @@ class StrictModeTests(unittest.TestCase):
                     mock.patch.object(apicompat, "PACKAGES", [("Lib", "Lib", "net8.0")]), \
                     mock.patch.object(apicompat, "paths", lambda *a, **k: ("Lib", compat, compat)), \
                     mock.patch.object(apicompat, "tool", lambda *a: clean), \
+                    mock.patch.object(apicompat, "fetch", lambda *a, **k: compat), \
+                    mock.patch.object(apicompat, "reference_args", lambda *a, **k: ""), \
+                    mock.patch.object(apicompat, "STRICT", strict), \
                     mock.patch.object(sys, "argv", ["apicompat.py"]), \
                     mock.patch("sys.stdout", new_callable=io.StringIO):
                 return apicompat.main()
@@ -137,9 +140,35 @@ class StrictModeTests(unittest.TestCase):
     def test_main_fails_a_suppression_file_with_an_uncited_entry(self):
         self.assertEqual(1, self.run_main_with_a_suppression_file("<Suppression></Suppression>"))
 
-    def test_the_tool_runs_in_strict_mode_and_only_the_assembly_version_rule_is_disabled(self):
-        self.assertTrue(apicompat.STRICT)
-        self.assertEqual("CP1002;CP0003", apicompat.DISABLED_RULES)
+    def test_a_patch_release_carries_no_suppression_file(self):
+        self.assertEqual(1, self.run_main_with_a_suppression_file("<!-- WB1: net10.0 -->\n<Suppression></Suppression>", strict=True))
+
+    def test_strict_mode_is_derived_from_the_baseline_and_the_version(self):
+        self.assertTrue(apicompat.derive_strict("10.0.0", "10.0.1"))
+        self.assertTrue(apicompat.derive_strict("8.0.0", "8.0.1"))
+        self.assertFalse(apicompat.derive_strict("10.0.1", "11.0.0"))
+        self.assertFalse(apicompat.derive_strict("10.0.1", "10.1.0"))
+
+    def test_this_line_runs_strict_because_it_is_a_patch_of_its_baseline(self):
+        self.assertEqual("10.0.0", apicompat.BASELINE)
+        self.assertTrue(apicompat.derive_strict(apicompat.BASELINE, apicompat.current_version()))
+        self.assertEqual(apicompat.derive_strict(apicompat.BASELINE, apicompat.current_version()), apicompat.STRICT)
+
+    def test_only_the_assembly_identity_rule_is_disabled_and_only_in_strict_mode(self):
+        self.assertEqual(["--noWarn", "CP0003", "--strict-mode"], apicompat.tool_args(True))
+        self.assertEqual([], apicompat.tool_args(False))
+        self.assertNotIn("CP1002", " ".join(apicompat.tool_args(True) + apicompat.tool_args(False)))
+
+    def test_the_version_is_read_from_the_build_props(self):
+        with tempfile.TemporaryDirectory() as folder:
+            props = pathlib.Path(folder) / "Directory.Build.props"
+            props.write_text("<Project><PropertyGroup><Version>10.0.1</Version></PropertyGroup></Project>")
+            self.assertEqual("10.0.1", apicompat.current_version(props))
+            props.write_text("<Project><PropertyGroup><VersionPrefix>11.0.0</VersionPrefix></PropertyGroup></Project>")
+            self.assertEqual("11.0.0", apicompat.current_version(props))
+            props.write_text("<Project />")
+            with self.assertRaises(SystemExit):
+                apicompat.current_version(props)
 
     @unittest.skipUnless(shutil.which("dotnet"), "dotnet is not installed")
     def test_an_extra_public_member_fails_in_strict_mode_and_an_identical_assembly_passes(self):
