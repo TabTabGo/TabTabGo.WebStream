@@ -196,7 +196,8 @@ jobs:
           tar -xzf gitleaks.tgz gitleaks
           ./gitleaks dir . --no-banner --redact --exit-code 1
 
-      # Package validation against 0.1.4 (ApiCompat) runs inside this step; a breaking change without a suppression fails it.
+      # Package validation against the previous release, 8.0.0, runs inside this step, strict on a patch (ApiCompat); any public API
+      # difference fails it.
       - name: Pack
         run: dotnet pack server/TabTabGo.WebStream.sln -c Release --no-build -p:Version="$VERSION" -p:ContinuousIntegrationBuild=true -o out
 
