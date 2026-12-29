@@ -24,9 +24,14 @@ Reference only what the host uses. Only `TabTabGo.WebStream.SignalR` depends on 
 
 | Line | Target | Core it needs | Status |
 |---|---|---|---|
-| 8.0 | net8.0 | `TabTabGo.Core` / `TabTabGo.Data.EF` `[8.0.1, 9.0.0)`, EF Core 8 | the bridge line, first release of the new setup |
+| 8.0 | net8.0 | `TabTabGo.Core` / `TabTabGo.Data.EF` `[8.1.0, 9.0.0)`, EF Core 8 | the bridge line, first release of the new setup |
 | 10.0 | net10.0 | Core 10 | LTS, same API as 8.0 |
 | 11.0 | net11.0 | Core 11 | STS, same API as 10.0 |
+
+**Upgrading from 8.0.0.** 8.0.1 requires `TabTabGo.Core` 8.1.0 or later (it was 8.0.1), which contains security fixes. WebStream's API and
+behaviour do not change. If you reference `TabTabGo.Core` or `TabTabGo.Data.EF` directly, raise them to 8.1.0 or later as well; otherwise restore
+stops with NU1605 (package downgrade). TabTabGo.Core 8.1.0 is a security release that refuses some PATCH requests 8.0.x accepted (for example
+changes to `IsEnabled` or the audit fields); read its release notes before upgrading: https://github.com/TabTabGo/TabTabGo.Core/releases/tag/v8.1.0
 
 A tag `vMAJOR.MINOR.PATCH` releases from a branch `releases/vMAJOR.MINOR.x/*`. The major equals the target framework major.
 
@@ -218,7 +223,7 @@ python3 scripts/coverage-gate.py coverage      # after: dotnet test --collect:"X
 ```
 
 `ci.yml` builds and tests on Linux and Windows, enforces the coverage gate (line 85, branch 75), scans for vulnerable and deprecated
-packages and for secrets, and packs without publishing; on a release branch it also fails when a package is behind its latest stable version without a documented `PinReason` (`scripts/release_verify.py outdated`); package validation against 0.1.4 runs inside the pack. `release.yml` runs only
+packages and for secrets, and packs without publishing; on a release branch it also fails when a package is behind its latest stable version without a documented `PinReason` (`scripts/release_verify.py outdated`); package validation against the previous release (strict: a patch may neither add nor remove public API) runs inside the pack. `release.yml` runs only
 for a stable tag: it checks the tag, builds, tests and packs the tagged commit, and publishes to nuget.org with trusted publishing
 after a reviewer approves the `nuget-stable` environment. There is no API key.
 
